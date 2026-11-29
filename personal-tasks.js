@@ -151,7 +151,15 @@
   function laterTasks(phase, settings, drills) {
     const { role, relay } = settings;
     if (phase === 'P3') {
-      const tasks = [task('三台 · 被奔驰标点名时', '去本台右下，三叉波朝空位，给队伍和蛋留出安全缝。', 'platform', 2)];
+      const tasks = [
+        task('一台 · 收滑卵', role === 'tank'
+          ? '按分工把两侧滑卵拉进安全区。坦克机制过后收后刷的滑卵。'
+          : '在人群安全区集合。中箭头时离开人群，波的方向也要绕开滑卵。', 'platform', 4),
+        task('二台 · 进罩', role === 'tank'
+          ? '和另一坦先在罩内站好，让击退落点也留在罩内。按分工接尖啸者。'
+          : '跟大团进罩。分摊时留出坦克击退的落点，躲完波再听换台。', 'platform', 5),
+        task('三台 · 被奔驰标点名时', '去本台右下，三叉波朝空位，给队伍和蛋留出安全缝。', 'platform', 2)
+      ];
       if (role === 'healer') tasks.push(task('四台 · 治疗', '去本台右下。', 'platform', 3));
       if (role === 'tank') tasks.push(task('四台 · 担任不跳坦时', '向左挪，给右下的治疗留空间。', 'platform', 3));
       if (!role) tasks.push(task('岗位待登记', '登记坦克、治疗或输出岗位后可查看对应的四台安排。', 'platform', 3, true));
@@ -240,8 +248,9 @@
       }
       if (!stepCue) return;
       const participant = chosen();
-      const active = participant && scenePhases.get(trainingScene) === 'P2' &&
-        p2Tasks(participant).find(item => item.scene === trainingScene && item.step === trainingStep && !item.pending);
+      const phase = scenePhases.get(trainingScene);
+      const cues = participant && (phase === 'P2' ? p2Tasks(participant) : phase === 'P3' ? laterTasks(phase, participant, library.clips) : []);
+      const active = cues && cues.find(item => item.scene === trainingScene && item.step === trainingStep && !item.pending);
       stepCue.hidden = !active;
       if (active) {
         stepCue.querySelector('strong').textContent = `${participant.name} · ${active.title}`;

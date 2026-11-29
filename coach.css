@@ -309,6 +309,53 @@ html:not([data-workspace-view="training"]) .edition {
 }
 
 .coach-followup { display: grid; gap: 10px; min-width: 0; }
+.coach-teaching {
+  margin-top: 7px;
+  border-left: 2px solid #465f81;
+  padding: 2px 9px;
+  color: var(--coach-muted);
+  font-size: .82rem;
+}
+
+.coach-teaching summary,
+.coach-debrief > summary {
+  cursor: pointer;
+  color: var(--coach-accent);
+  font-weight: 700;
+}
+
+.coach-teaching-steps {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 8px;
+  margin: 7px 0;
+}
+
+.coach-teaching-steps dt { color: var(--coach-accent); font-weight: 650; }
+.coach-teaching-steps dd { margin: 0; color: var(--coach-ink); overflow-wrap: anywhere; }
+.coach-teaching-answer {
+  border: 1px solid #394f6e;
+  border-radius: 5px;
+  padding: 5px 8px;
+  background: #1a273a;
+}
+
+.coach-teaching-answer > p { margin-top: 5px; }
+.coach-debrief-form { display: grid; justify-items: start; gap: 8px; padding-top: 10px; }
+.coach-debrief-form label { display: grid; gap: 4px; width: 100%; color: var(--coach-ink); font-size: .84rem; }
+.coach-debrief-form textarea {
+  width: 100%;
+  padding: 6px 7px;
+  border: 1px solid #485c7b;
+  border-radius: 6px;
+  color: var(--coach-ink);
+  background: var(--coach-bg);
+  font: inherit;
+  resize: vertical;
+}
+
+.coach-debrief-form textarea::placeholder, .coach-debrief-status { color: var(--coach-muted); }
+.coach-debrief-status { font-size: .78rem; }
 .coach-panel { min-width: 0; padding: 11px 12px; }
 .coach-panel h4 { margin-bottom: 8px; }
 .coach-drills,

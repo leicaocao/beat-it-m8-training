@@ -107,6 +107,36 @@
 .step-personal strong { color: #b6d2ff; }
 .step-personal p { margin: 4px 0 0; }
 
+.playback-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-bottom: 7px;
+  padding: 5px 7px;
+  border: 1px solid var(--replay-line, #354765);
+  border-radius: 6px;
+  background: var(--replay-surface, #151e2c);
+  color: var(--replay-muted, #b8cce8);
+  font-size: .82rem;
+}
+
+.playback-options label { display: inline-flex; align-items: center; gap: 5px; }
+.playback-options :is(select, button) {
+  min-height: 27px;
+  padding: 2px 6px;
+  border: 1px solid #435471;
+  border-radius: 4px;
+  color: var(--replay-accent, #c6d6ef);
+  background: var(--replay-raised, #1c293b);
+  font: inherit;
+}
+
+.playback-options input { accent-color: #aac7fa; }
+.playback-options [hidden] { display: none; }
+.playback-status { margin: 0; color: var(--replay-accent, #bad3fb); }
+#back-to-coach { margin-inline-start: auto; }
+
 @media (max-width: 540px) {
   .training-flow { grid-template-columns: 1fr; }
   .training-flow-progress { grid-template-columns: 1fr; gap: 2px; }

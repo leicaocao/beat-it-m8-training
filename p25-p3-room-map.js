@@ -31,6 +31,12 @@
   const healerStart = [255, 196];
   const tankStart = [218, 143];
   const tankEnd = [122, 150];
+  const gatheringPoint = [292, 228];
+  const clutchRoutes = [
+    { start: [124, 200], end: [269, 225] },
+    { start: [465, 205], end: [316, 225] },
+    { start: [346, 308], end: [291, 251] }
+  ];
 
   function interpolate(start, end, progress) {
     return start.map((value, index) => value + (end[index] - value) * progress);
@@ -90,7 +96,7 @@
     const { zone, trail, label } = window.M8_TACTICAL_REPLAY;
     const clip = window.M8_LIBRARY.clips.find(({ scene }) => scene === 'relay');
     const groups = clip.relay_groups[step];
-    const activeBeat = Math.min(8, Math.floor(progress * clip.frames / 2) + 1);
+    const activeBeat = Math.min(8, Math.floor(progress * 8) + 1);
     const activeGroup = groups.findIndex(group => group.some(([beat]) => beat === activeBeat));
 
     for (const [index, group] of groups.entries()) {
@@ -165,7 +171,48 @@
     ctx.stroke();
   }
 
+  function firstPlatform(ctx, progress, images) {
+    const { actor, egg, zone, trail, label } = window.M8_TACTICAL_REPLAY;
+    zone(ctx, gatheringPoint, 64, { color: color.cyan, fill: '#55b1d229', dashed: true, weight: 2 });
+    actor(ctx, images['role-tank'], [255, 190], { color: color.gold, name: '收怪坦', radius: 11 });
+    actor(ctx, images['role-ranged'], [311, 199], { color: color.cyan, name: '人群', radius: 11 });
+    for (const [index, { start, end }] of clutchRoutes.entries()) {
+      const late = index === 2;
+      if (late && progress < .46) continue;
+      const movement = late ? Math.min(1, (progress - .46) / .42) : Math.min(1, progress / .42);
+      trail(ctx, [start, end], { color: color.gold, dashed: true, arrow: true, alpha: .68 });
+      const point = interpolate(start, end, movement);
+      egg(ctx, images['replay-egg'], point, { radius: 8 });
+      if (movement < .25) label(ctx, late ? '后刷滑卵' : '滑卵', [point[0], point[1] - 17], { color: color.gold, size: 11, boxed: true });
+    }
+    label(ctx, '一台 · 滑卵进安全区', [295, 53], { color: color.gold, size: 15, boxed: true });
+    label(ctx, progress < .46 ? '先收两侧' : '坦克机制后，收后刷的滑卵', [295, 391], { color: color.cyan, size: 13, boxed: true });
+  }
+
+  function secondPlatform(ctx, progress, images) {
+    const { actor, zone, trail, label } = window.M8_TACTICAL_REPLAY;
+    const bubble = [292, 227];
+    const from = [242, 222];
+    const to = [318, 228];
+    const landed = Math.min(1, Math.max(0, (progress - .22) / .56));
+    const group = interpolate([271, 328], [268, 280], Math.min(1, progress * 2.2));
+    const soak = interpolate([300, 276], [337, 194], Math.min(1, progress * 1.7));
+    zone(ctx, bubble, 94, { color: color.green, fill: '#4b9f755b', weight: 2.2 });
+    zone(ctx, bubble, 87, { color: color.green + '85', dashed: true, weight: 1 });
+    actor(ctx, images['replay-add'], [288, 166], { color: color.green, name: '大怪', radius: 13 });
+    trail(ctx, [from, to], { color: color.gold, dashed: true, arrow: true, alpha: .95, weight: 2 });
+    zone(ctx, to, 13, { color: color.gold, dashed: true, weight: 1.4 });
+    actor(ctx, images['role-tank'], interpolate(from, to, landed), { color: color.gold, name: '被击退坦', radius: 10 });
+    actor(ctx, images['role-tank'], [287, 249], { color: color.gold, name: '另一坦', radius: 10 });
+    actor(ctx, images['role-ranged'], group, { color: color.cyan, name: '人群', radius: 10 });
+    actor(ctx, images['role-healer'], soak, { color: color.violet, name: '分摊组', radius: 10 });
+    label(ctx, '二台 · 全团进罩', [295, 53], { color: color.green, size: 15, boxed: true });
+    label(ctx, '击退落点留在罩内', [295, 391], { color: color.gold, size: 13, boxed: true });
+  }
+
   function platform(ctx, step, progress, _mode, images) {
+    if (step === 3) return firstPlatform(ctx, progress, images);
+    if (step === 4) return secondPlatform(ctx, progress, images);
     const { actor, egg, zone, trail, label } = window.M8_TACTICAL_REPLAY;
     zone(ctx, safeGroup, 67, { color: color.cyan, fill: '#55b1d222', dashed: true, weight: 1.6 });
     for (const point of platformEggs) egg(ctx, images['replay-egg'], point, { radius: 7 });
@@ -217,8 +264,8 @@
     }),
     platform: map({
       width: platformWidth, height: platformHeight, background: 'platform',
-      images: ['replay-egg', 'role-ranged', 'role-tank', 'role-healer'],
-      mode: '三台 / 四台', caption: '单台场地底图 · 三叉波和站位是教学示意',
+      images: ['replay-egg', 'replay-add', 'role-ranged', 'role-tank', 'role-healer'],
+      mode: '四个平台', caption: '单台场地底图 · 收怪、击退和站位路线是教学示意',
       paint: platform, backdrop: platformBackdrop
     })
   };

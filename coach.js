@@ -14,9 +14,16 @@
       saved = JSON.parse(localStorage.getItem(storageKey));
     } catch {}
     const completed = new Set(Array.isArray(saved?.checks) ? saved.checks.filter(id => validChecks.has(id)) : []);
+    const notes = new Map();
+    for (const { id } of stages) {
+      const item = saved?.notes?.[id];
+      if (!item || typeof item.observation !== 'string' || typeof item.change !== 'string') continue;
+      notes.set(id, { observation: item.observation.slice(0, 160), change: item.change.slice(0, 160) });
+    }
     let role = Object.hasOwn(roleNames, saved?.role) ? saved.role : 'leader';
     let stage = stages[0];
     let canSave = true;
+    let lastDrill;
 
     function element(tag, className, text) {
       const node = document.createElement(tag);
@@ -43,7 +50,7 @@
 
     function store() {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ role, checks: [...completed] }));
+        localStorage.setItem(storageKey, JSON.stringify({ role, checks: [...completed], notes: Object.fromEntries(notes) }));
         canSave = true;
       } catch {
         canSave = false;
@@ -95,10 +102,14 @@
       $('coach-role-detail').textContent = stage.roles[role];
     }
 
-    function drillLink(item, label) {
+    function drillLink(item, label, video = false) {
       let control;
-      if (item.scene) control = button(label, () => openDrill(item.scene, item.step), 'coach-drill-link');
-      else if (item.href) {
+      if (item.scene && !video) {
+        control = button(label, () => {
+          lastDrill = control;
+          openDrill(item.scene, item.step);
+        }, 'coach-drill-link');
+      } else if (item.href) {
         control = element('a', 'coach-drill-link', label);
         control.href = item.href;
         control.target = '_blank';
@@ -107,6 +118,73 @@
       const title = item.title || item.signal;
       if (label !== title) control.setAttribute('aria-label', `${label} · ${title}`);
       return control;
+    }
+
+    function teachingPanel({ watch, prompt, answer, check }) {
+      const panel = element('details', 'coach-teaching');
+      const steps = element('dl', 'coach-teaching-steps');
+      for (const [label, text] of [['先看', watch], ['停下复述', prompt]]) {
+        steps.append(element('dt', '', label), element('dd', '', text));
+      }
+      const reference = element('details', 'coach-teaching-answer');
+      reference.append(element('summary', '', '看复述参考'), element('p', '', answer));
+      const verification = element('dl', 'coach-teaching-steps');
+      verification.append(element('dt', '', '验收看'), element('dd', '', check));
+      panel.append(element('summary', '', '拆开练'), steps, reference, verification);
+      panel.addEventListener('toggle', () => {
+        if (!panel.open) return;
+        for (const other of $('coach-drills').querySelectorAll('.coach-teaching[open]')) {
+          if (other !== panel) other.open = false;
+        }
+      });
+      return panel;
+    }
+
+    const debrief = element('details', 'coach-panel coach-debrief');
+    const debriefTitle = element('summary', '', '记下这一把');
+    const debriefForm = element('form', 'coach-debrief-form');
+    const noteStatus = element('p', 'coach-debrief-status');
+    noteStatus.setAttribute('role', 'status');
+    function noteField(label, hint, name) {
+      const field = element('label');
+      const input = element('textarea');
+      input.name = name;
+      input.rows = 2;
+      input.maxLength = 160;
+      input.placeholder = hint;
+      field.append(element('span', '', label), input);
+      debriefForm.append(field);
+      return input;
+    }
+    const observation = noteField('时间和第一个异常', '例如 4:39，西侧首断两人断了一只怪', 'observation');
+    const correction = noteField('下一把只改哪件事', '例如 西侧一断开打前各标一次自己负责的怪', 'change');
+    const saveNote = element('button', 'coach-drill-link', '保存这条');
+    saveNote.type = 'submit';
+    debriefForm.append(saveNote, noteStatus);
+    debrief.append(debriefTitle, debriefForm);
+    $('coach-fixes').after(debrief);
+
+    debriefForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const note = { observation: observation.value.trim(), change: correction.value.trim() };
+      if (note.observation || note.change) notes.set(stage.id, note);
+      else notes.delete(stage.id);
+      store();
+      renderProgress();
+      renderNoteStatus(canSave ? (notes.has(stage.id) ? '已保存' : '已清空这条记录') : '暂时保留在这个页面');
+    });
+
+    function renderNoteStatus(message = '') {
+      debriefTitle.textContent = notes.has(stage.id) ? '本阶段复盘记录' : '记下这一把';
+      noteStatus.textContent = message;
+    }
+
+    function renderNote() {
+      const note = notes.get(stage.id);
+      observation.value = note?.observation || '';
+      correction.value = note?.change || '';
+      debrief.open = Boolean(note);
+      renderNoteStatus(note ? '已保存在此浏览器' : '');
     }
 
     function renderStage(id) {
@@ -122,17 +200,17 @@
       $('coach-sources').open = false;
       renderProgress();
       renderRole();
+      renderNote();
 
       $('coach-drills').replaceChildren(...stage.drills.map(item => {
         const row = element('li');
         row.append(element('strong', '', item.title), element('p', '', item.detail));
-        const link = drillLink(item, item.linkLabel || (item.href ? '跳到视频章节' : '看地图演练'));
-        if (link) row.append(link);
-        if (item.practice) {
-          const variants = element('div', 'coach-drill-options');
-          for (const choice of item.practice) variants.append(drillLink(choice, choice.title));
-          row.append(variants);
-        }
+        const links = element('div', 'coach-drill-options');
+        if (item.scene) links.append(drillLink(item, item.linkLabel || '看地图演练'));
+        if (item.href) links.append(drillLink(item, '跳到视频章节', true));
+        for (const choice of item.practice || []) links.append(drillLink(choice, choice.title));
+        if (links.childElementCount) row.append(links);
+        if (item.coaching) row.append(teachingPanel(item.coaching));
         return row;
       }));
 
@@ -187,11 +265,16 @@
 
     return {
       show(id, focus) {
+        const returning = $('coach-screen').hidden && id === stage.id && lastDrill?.isConnected;
         if (id !== stage.id) renderStage(id);
         $('coach-screen').hidden = false;
         $('coach-tab').setAttribute('aria-pressed', 'true');
         $('drill-tab').setAttribute('aria-pressed', 'false');
         if (focus) $('coach-lesson-title').focus();
+        else if (returning) {
+          lastDrill.focus({ preventScroll: true });
+          lastDrill.scrollIntoView({ block: 'nearest' });
+        }
       },
       hide() {
         $('coach-screen').hidden = true;

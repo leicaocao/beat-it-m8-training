@@ -35,7 +35,28 @@
     for (const scene of ['lanes', 'fangs', 'kicks']) {
       clips.get(scene).source = 'P2 先后顺序与示例时间取自 Hex 示例击杀第 4 把，跑法结合 Hex 机制说明、Method P2 攻略及原分工表。蛋号与个人岗位按团内名单登记。';
     }
-    const stepsFor = scene => clips.get(scene).beats.map((_, step) => safeEntry(scene, step + 1));
+    const platform = clips.get('platform');
+    platform.title = '四个平台：收怪、进罩和摆波';
+    platform.roles = '全团 / 坦克带位、分摊、换台';
+    platform.source = '一、二台参考 Method 史诗攻略的收怪和进罩走法，三、四台沿用团内奔驰标站位。所有路径、击退落点和圈的大小都是训练示意。';
+    platform.beats[3] = [
+      '一台：把两侧滑卵拉进安全区',
+      '先把两侧的滑卵收到人群安全点。近战按分工转火。坦克机制过后再收后刷的一只。',
+      '注意第二批收怪。点名摆波的人往空处走，给人群和滑卵都留出安全缝。'
+    ];
+    platform.beats[4] = [
+      '二台：全团进罩，坦克留好落点',
+      '跟大怪进罩。两坦提前贴近，让击退落点也在罩内；分摊组和其余团员在罩内给彼此留位置。',
+      '坦克按分工接新刷的尖啸者。先保进罩和分摊，躲波后再听换台口令。'
+    ];
+    platform.step_motion_ms = [3200, 3800, 3200, 5100, 4950];
+    platform.step_order = [3, 4, 0, 1, 2];
+    clips.get('relay').step_motion_ms = [8800, 8800, 8800];
+    clips.get('support').step_motion_ms = [3200, 3600, 3600];
+    const stepsFor = scene => {
+      const { beats, step_order: order } = clips.get(scene);
+      return (order || beats.map((_, step) => step)).map(step => safeEntry(scene, step + 1));
+    };
     return [
       ...stepsFor('p1carry'), ...p2.map(([scene, step]) => safeEntry(scene, step)),
       safeEntry('relay', 1), ...stepsFor('support'), ...stepsFor('platform')
