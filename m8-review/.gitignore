@@ -1,0 +1,9 @@
+/data/*
+!/data/hexweaver-ulatek.glb
+!/data/hexweaver-gore-rattle.glb
+
+/dist/data/*
+!/dist/data/catalog.json
+!/dist/data/LbHw4cjQX9AK7DZ1.json
+
+/*.zip
