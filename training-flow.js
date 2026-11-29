@@ -1,0 +1,104 @@
+(() => {
+  const sample = '示例击杀 · 开怪计时';
+  const p2 = [
+    ['lanes', 1, '2:54', '上楼梯，左右分路', '左 1/2 队上楼后右拐，右 3/4 队上楼后左拐。跟本侧队伍进入通道 1。', '进楼梯时看本侧坦克，别跟对侧队伍。', 4300],
+    ['kicks', 4, '3:03–3:05', '打断厄鳞守卫的「恶意」', '一到通道就盯本侧守卫的「恶意」。由提前安排的人打断，其余人集火守卫和需要打的蛋。', '这里是守卫的读条。后面厄鳞的「痛苦哀嚎」有单独的轮换。', 4200],
+    ['fangs', 1, '3:15–3:19', '坦克带位，等毒牙连线', '按团内表把守卫带去顺劈 5、6 号蛋，再回 1、2、3 号蛋方向。中连线先等。', '蛋壳可在带位过程中打。双方各自听本侧指挥。', 4500],
+    ['fangs', 2, '3:17–3:27', '躲毒水，保持连线', '远程和治疗小步躲水，给断线留足空间。被连线的人先别一起拉断。', '按团内站位挪动，先看脚下和连线长度。', 3800],
+    ['fangs', 3, '3:27–3:36', '轮到你，进 DK 罩断线', '按团长报的批次断线。轮到自己再进 DK 罩，其他人留住连线；治疗按断线波次交技能。', '原表断线参考约 3:35。实战以口令和毒水为准。', 4300],
+    ['lanes', 2, '3:43–3:47', '通道 1：守卫倒下后捡小蛋', '按分工捡本侧小蛋。西侧 1–7 号，东侧 1–8 号；通道 1 的大蛋先留在原位。', '蛋号来自原分工表。先看本蛋血条、毒水和前面的人。', 4500],
+    ['lanes', 4, '3:51–3:56', '第一批小蛋交本侧坩埚', '背蛋手走本侧队列。到坩埚等队友，听口令集中交小蛋，之后集火孵出的幼体。', '通道 1 的大蛋暂留，切通道 2 时再由指定搬运手折返。', 6500],
+    ['lanes', 3, '4:10–4:18', '通道 2：打小蛋，认墙边和水边', '处理另一段的墙边 1 号小蛋、水边 2 号小蛋。打到可拾取后由指定人搬。', '3 号是本段大蛋。大蛋手认准自己的通道和孵化读条。', 4500],
+    ['lanes', 5, '4:16–4:18', '两位大蛋手分别拾取', '通道 1 的大蛋手折返拿远端大蛋。通道 2 的大蛋手按口令拿本段 3 号大蛋。', '两段各一颗。拿到后走本侧坩埚，优先保证大蛋在孵化前捡起。', 6200],
+    ['lanes', 6, '4:29–4:34', '每侧两颗大蛋成对交', '小蛋按口令交到本侧坩埚；本侧两名大蛋手到齐后一起交大蛋，出怪后立刻认目标。', '左右分别交本侧的两颗大蛋。示例里两边交蛋窗口有几秒差。', 6800],
+    ['kicks', 1, '4:30–4:34', '先认本侧两只厄鳞', '看本把的怪物框架，分清本侧小号和大号。坦克把正面技能朝外。', '大小号和对应人按团内分工，开打前确认好备断。', 3500],
+    ['kicks', 2, '4:38–4:42', '一断：「痛苦哀嚎」', '一断盯住自己那只厄鳞的「痛苦哀嚎」。首轮打断成功后，跟团带怪回主平台。', '示例西侧约 4:38、东侧约 4:41，各有两只读条。仍按本侧框架大小号分开处理。', 4300],
+    ['lanes', 7, '4:39–4:54', '带怪回场，转火烈毒之心', '两侧首断成功后各自回主台。坦克带好厄鳞，心脏出现就转火。', '带怪时给队友让开正面技能。打断手继续盯「痛苦哀嚎」。', 5800],
+    ['kicks', 3, '4:54–5:15', '二断：打心脏时继续接读条', '二断接本侧下一轮指定读条；后续照表轮换，备断听口令补。输出继续打烈毒之心。', '示例 5:19 进入 P2.5。回到主平台接分摊，按首拍标记调整路线。', 4200]
+  ];
+  const index = new Map(p2.map((beat, position) => [beat.slice(0, 2).join('/'), { beat, position }]));
+  const entry = (scene, step) => index.get(`${scene}/${step}`);
+  window.M8_P2_PLAN = {
+    time: (scene, step) => entry(scene, step)?.beat[2],
+    order: (scene, step) => entry(scene, step)?.position
+  };
+
+  function prepare(library) {
+    const clips = new Map(library.map(clip => [clip.scene, clip]));
+    const safeEntry = (scene, step) => ({ clip: clips.get(scene), step: step - 1 });
+    for (const [scene, step, , title, action, note, motion] of p2) {
+      const clip = clips.get(scene);
+      clip.beats[step - 1] = [title, action, note];
+      clip.step_motion_ms ??= [];
+      clip.step_motion_ms[step - 1] = motion;
+    }
+    for (const scene of ['lanes', 'fangs', 'kicks']) {
+      clips.get(scene).source = 'P2 先后顺序与示例时间取自 Hex 示例击杀第 4 把，跑法结合 Hex 机制说明、Method P2 攻略及原分工表。蛋号与个人岗位按团内名单登记。';
+    }
+    const stepsFor = scene => clips.get(scene).beats.map((_, step) => safeEntry(scene, step + 1));
+    return [
+      ...stepsFor('p1carry'), ...p2.map(([scene, step]) => safeEntry(scene, step)),
+      safeEntry('relay', 1), ...stepsFor('support'), ...stepsFor('platform')
+    ];
+  }
+
+  function mount(entries, { start, jump, exit }) {
+    const mode = document.getElementById('flow-mode');
+    const scrub = document.getElementById('flow-seek');
+    const position = document.getElementById('flow-position');
+    const phases = document.getElementById('flow-phases');
+    const firstByPhase = new Map();
+    entries.forEach(({ clip }, step) => {
+      if (!firstByPhase.has(clip.phase)) firstByPhase.set(clip.phase, step);
+    });
+    for (const [phase, step] of firstByPhase) {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.textContent = phase;
+      control.addEventListener('click', () => jump(step));
+      phases.append(control);
+    }
+    scrub.max = String(entries.length - 1);
+    scrub.addEventListener('change', () => jump(Number(scrub.value)));
+    scrub.addEventListener('input', () => showPosition(Number(scrub.value)));
+    mode.addEventListener('click', () => mode.getAttribute('aria-pressed') === 'true' ? exit() : start());
+
+    function showPosition(step) {
+      const current = entries[step];
+      const title = current.clip.beats[current.step][0];
+      const location = `${current.clip.phase} · ${title}`;
+      scrub.setAttribute('aria-valuetext', `第 ${step + 1} 步，共 ${entries.length} 步，${location}`);
+      position.textContent = `${step + 1} / ${entries.length} · ${location}`;
+    }
+
+    return {
+      sync(clip, step, active) {
+        const positionIndex = entries.findIndex(item => item.clip === clip && (item.step === step || clip.scene === 'relay'));
+        if (positionIndex !== -1) {
+          scrub.value = String(positionIndex);
+          if (clip.scene === 'relay' && step !== entries[positionIndex].step) {
+            position.textContent = `${positionIndex + 1} / ${entries.length} · ${clip.phase} · ${clip.beats[step][0]}`;
+            scrub.setAttribute('aria-valuetext', position.textContent);
+          } else showPosition(positionIndex);
+        } else {
+          position.textContent = `${clip.phase} · 单独演练 ${clip.beats[step][0]}`;
+        }
+        mode.textContent = active ? '退出连播' : '从头连播';
+        mode.setAttribute('aria-pressed', String(active));
+        for (const button of phases.children) {
+          if (button.textContent === clip.phase) button.setAttribute('aria-current', 'step');
+          else button.removeAttribute('aria-current');
+        }
+      },
+      showEvidence(clip, step) {
+        const note = document.getElementById('step-evidence');
+        const cue = entry(clip.scene, step + 1);
+        note.hidden = !cue;
+        note.textContent = cue ? `${sample} ${cue.beat[2]}` : '';
+        document.getElementById('p2-references').hidden = !cue;
+      }
+    };
+  }
+
+  window.M8TrainingFlow = { prepare, mount };
+})();

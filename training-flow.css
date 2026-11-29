@@ -1,0 +1,113 @@
+.training-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  scroll-margin-top: 72px;
+  padding: 10px 12px;
+  border: 1px solid #354765;
+  border-radius: 8px;
+  background: #151e2c;
+}
+
+.training-flow-head,
+#flow-phases {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.training-flow-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.training-flow h3 {
+  margin: 0;
+  color: #e4efff;
+  font-size: .96rem;
+}
+
+.training-flow button {
+  min-height: 28px;
+  border: 1px solid #435471;
+  border-radius: 5px;
+  background: #1c293b;
+  color: #c6d6ef;
+  padding: 3px 8px;
+  font-size: .81rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#flow-mode {
+  border-color: #7894bf;
+  color: #ebf3ff;
+  background: #2d4668;
+}
+
+#flow-mode[aria-pressed="true"],
+#flow-phases button[aria-current="step"] {
+  background: #a9c8f8;
+  color: #102443;
+}
+
+.training-flow button:hover {
+  border-color: #a9c8f8;
+}
+
+.training-flow-progress {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 9px;
+  color: #b8cce8;
+  font-size: .81rem;
+}
+
+#flow-seek {
+  margin: 0;
+  width: 100%;
+  accent-color: #aac7fa;
+}
+
+#flow-position {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step-evidence {
+  display: inline-block;
+  margin: 9px 0 0;
+  padding: 3px 7px;
+  border: 1px solid #435a78;
+  border-radius: 4px;
+  color: #c7dcfa;
+  background: #1b293c;
+  font-size: .8rem;
+}
+
+.step-evidence[hidden] { display: none; }
+
+.step-personal {
+  margin-top: 10px;
+  padding: 8px 9px;
+  border-left: 3px solid #a0c5fc;
+  border-radius: 4px;
+  background: #1c2b42;
+  color: #dbe9ff;
+  font-size: .86rem;
+}
+
+.step-personal strong { color: #b6d2ff; }
+.step-personal p { margin: 4px 0 0; }
+
+@media (max-width: 540px) {
+  .training-flow { grid-template-columns: 1fr; }
+  .training-flow-progress { grid-template-columns: 1fr; gap: 2px; }
+}
