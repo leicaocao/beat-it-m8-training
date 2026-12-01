@@ -5,8 +5,21 @@
   const version = 1;
   const memberId = /^[A-Za-z0-9_-]{1,64}$/;
   const controlCharacters = /[\x00-\x1f\x7f]/;
+  const classes = Object.freeze({
+    DeathKnight: '死亡骑士', DemonHunter: '恶魔猎手', Druid: '德鲁伊', Evoker: '唤魔师',
+    Hunter: '猎人', Mage: '法师', Monk: '武僧', Paladin: '圣骑士', Priest: '牧师',
+    Rogue: '潜行者', Shaman: '萨满祭司', Warlock: '术士', Warrior: '战士'
+  });
+  const classByIcon = new Map([
+    ...Object.keys(classes).map(key => ['class-' + key.toLowerCase(), key]),
+    ['spec-blood-dk', 'DeathKnight'], ['spec-vengeance-dh', 'DemonHunter'],
+    ['spec-restoration-shaman', 'Shaman'], ['spec-arcane-mage', 'Mage'],
+    ['spec-arms-warrior', 'Warrior'], ['spec-augmentation-evoker', 'Evoker']
+  ]);
   const assignmentOptions = {
     role: { label: '岗位', values: ['', 'tank', 'healer', 'melee', 'ranged'] },
+    classKey: { label: '职业', values: ['', ...Object.keys(classes)] },
+    p1Soak: { label: 'P1 分摊组', values: ['', 'soak-1', 'soak-2'] },
     side: { label: 'P2 分路', values: ['', 'west', 'east'] },
     upper: { label: 'P2 通道 1', values: ['', 'none', 'large', '1', '2', '3', '4', '5', '6', '7', '8'] },
     lower: { label: 'P2 通道 2', values: ['', 'none', 'wall', 'water', 'large'] },
@@ -15,6 +28,10 @@
   };
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const normalizeName = name => name.normalize('NFKC').toLowerCase();
+
+  function classFor(member, slots) {
+    return Object.hasOwn(classes, member.classKey) ? member.classKey : classByIcon.get(slots.get(member.slotId)?.icon) || '';
+  }
 
   function decodeRoster(data, slots) {
     if (!isObject(data) || data.format !== format || data.version !== version || !Array.isArray(data.members)) {
@@ -86,7 +103,7 @@
   }
 
   function legacyAssignments(values, role = '') {
-    const assignments = { role: role === 'flex' ? 'ranged' : role, side: '', upper: '', lower: '', kick: '', relay: '' };
+    const assignments = { role: role === 'flex' ? 'ranged' : role, classKey: '', p1Soak: '', side: '', upper: '', lower: '', kick: '', relay: '' };
     if (isObject(values)) {
       for (const [field, { values: choices }] of Object.entries(assignmentOptions)) {
         if (choices.includes(values[field])) assignments[field] = values[field];
@@ -128,6 +145,31 @@
     return { members, selected };
   }
 
+  function seedPublishedP1(members, slots, published) {
+    if (!published) return false;
+    let defaults;
+    try { defaults = decodeRoster(published, slots); }
+    catch { return false; }
+    if ([...members.values()].some(member => member.p1Soak)) return true;
+
+    const byName = new Map([...members.values()].map(member => [normalizeName(member.name), member]));
+    for (const preset of defaults.values()) {
+      if (!preset.p1Soak) continue;
+      const current = byName.get(normalizeName(preset.name));
+      if (current) {
+        if (current.slotId === preset.slotId) {
+          current.p1Soak = preset.p1Soak;
+          current.classKey ||= preset.classKey;
+        }
+      } else if (!preset.slotId) {
+        let id = preset.id;
+        for (let suffix = 2; members.has(id); suffix++) id = `${preset.id.slice(0, 52)}-${suffix}`;
+        members.set(id, { ...preset, id });
+      }
+    }
+    return true;
+  }
+
   function load(slots) {
     const stored = readStorage(storageKey);
     const saved = parseStorage(stored);
@@ -139,19 +181,23 @@
     } catch {
       ({ members, selected } = migrate(slots, parseStorage(readStorage(legacyKey))));
     }
+    const alreadySeeded = saved.publishedP1Seeded === true;
+    const seededNow = !alreadySeeded && seedPublishedP1(members, slots, window.M8_PUBLISHED_P1_ROSTER);
 
     function save(id) {
       try {
         const data = documentFor(members);
         decodeRoster(data, slots);
-        localStorage.setItem(storageKey, JSON.stringify({ ...data, selected: members.has(id) ? id : '' }));
+        const record = { ...data, selected: members.has(id) ? id : '' };
+        if (alreadySeeded || seededNow) record.publishedP1Seeded = true;
+        localStorage.setItem(storageKey, JSON.stringify(record));
         return true;
       } catch { return false; }
     }
 
-    if (stored === null) save(selected);
+    if (stored === null || seededNow) save(selected);
     return { members, selected, save };
   }
 
-  window.M8PersonalRoster = { load, parseFile, serialize };
+  window.M8PersonalRoster = { load, parseFile, serialize, classes, classFor };
 })();

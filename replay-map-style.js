@@ -13,6 +13,13 @@
     'spec-62': 'spec-62.jpg', 'spec-71': 'spec-71.jpg', 'spec-1473': 'spec-1473.jpg',
     'spec-102': 'spec-102.jpg', 'spec-266': 'spec-266.jpg'
   }).map(([key, file]) => ['replay-' + key, 'assets/replay/' + file]));
+  const classRoot = globalThis.location?.pathname.startsWith('/training/') ? '../m8-review/dist/assets/' : 'm8-review/dist/assets/';
+  const webpClasses = new Set(['DemonHunter', 'Druid', 'Hunter', 'Mage', 'Rogue', 'Warlock']);
+  const classIcon = key => Object.hasOwn(colors, key) ? 'raid-class-' + key.toLowerCase() : undefined;
+  const classImages = Object.keys(colors).map(classIcon);
+  for (const key of Object.keys(colors)) {
+    art[classIcon(key)] = classRoot + 'class-' + key.toLowerCase() + (webpClasses.has(key) ? '.webp' : '.jpg');
+  }
 
   function circle(ctx, [x, y], radius) {
     ctx.beginPath();
@@ -146,5 +153,5 @@
     ctx.restore();
   }
 
-  window.M8_TACTICAL_REPLAY = Object.freeze({ art, colors, eggColors, actor, egg: groundEgg, label, trail, zone });
+  window.M8_TACTICAL_REPLAY = Object.freeze({ art, colors, classIcon, classImages, eggColors, actor, egg: groundEgg, label, trail, zone });
 })();

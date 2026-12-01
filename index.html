@@ -58,7 +58,7 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
 .library-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 0 4px 8px; }
 .library-head h2 { margin: 0; color: var(--gold); font-size: 1.06rem; }
 .library-head > span { color: var(--muted); font: .875rem var(--number); white-space: nowrap; }
-.filters { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 9px; padding-bottom: 9px; border-bottom: 1px solid #454245; }
+.filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 9px; padding-bottom: 9px; border-bottom: 1px solid #454245; }
 .filters button { border: 1px solid #49474b; border-radius: 4px; background: linear-gradient(#2e2e32, #232328); color: #dbd6c9; padding: 4px 6px; min-height: 30px; font-size: .875rem; font-weight: 700; white-space: nowrap; }
 .filters button:hover { border-color: var(--gold-dim); }
 .filters button[aria-pressed="true"] { background: linear-gradient(#684b27, #3f2c19); border-color: #b68d57; color: #ffedc2; box-shadow: inset 0 0 0 1px #281f15; }
@@ -114,16 +114,15 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
 .action-card h3 { margin: 0 0 9px; color: #f6e5bb; font-size: clamp(1.17rem, 1.8vw, 1.56rem); line-height: 1.28; }
 #step-action { margin: 0; }
 .step-note { margin: 12px 0 0; padding-top: 9px; border-top: 1px solid #514a42; color: var(--muted); }
-.step-rail { display: grid; gap: 4px; margin-top: 13px; padding-top: 10px; border-top: 1px solid #514a42; }
+.step-rail { display: grid; gap: 4px; padding: 7px; }
 .step-rail button { background: #27272d; border: 1px solid #484249; border-radius: 5px; display: flex; align-items: center; text-align: left; gap: 8px; padding: 5px 7px; min-height: 38px; font-size: .9rem; }
 .step-rail button:hover { border-color: #8f7656; }
 .step-rail button[aria-current="step"] { background: linear-gradient(90deg, #4a3622, #332922); border-color: #97764c; color: #fae7bd; font-weight: 750; }
 .step-rail button span { color: #e0bc7e; font-family: var(--number); }
-.p1-step-nav { min-width: 0; margin-top: 10px; background: linear-gradient(#262428, #1b1d21); border: 1px solid #564a41; border-top-color: #9c815c; border-radius: 6px; box-shadow: inset 0 0 0 1px #131416; }
-.p1-step-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px; border-bottom: 1px solid #54483c; background: linear-gradient(#302a25, #252326); border-radius: 5px 5px 0 0; }
-.p1-step-bar h3 { margin: 0; color: var(--gold); font-size: .98rem; }
-.p1-step-bar span { color: var(--muted); font: .875rem var(--number); white-space: nowrap; }
-.p1-step-nav .step-rail { margin: 0; padding: 7px; border: 0; }
+.lesson-step-nav { min-width: 0; margin-top: 10px; background: linear-gradient(#262428, #1b1d21); border: 1px solid #564a41; border-top-color: #9c815c; border-radius: 6px; box-shadow: inset 0 0 0 1px #131416; }
+.lesson-step-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px; border-bottom: 1px solid #54483c; background: linear-gradient(#302a25, #252326); border-radius: 5px 5px 0 0; }
+.lesson-step-bar h3 { margin: 0; color: var(--gold); font-size: .98rem; }
+.lesson-step-bar span { color: var(--muted); font: .875rem var(--number); white-space: nowrap; }
 .relay-table { display: grid; gap: 4px; margin-top: 11px; }
 .relay-group { display: grid; grid-template-columns: 40px minmax(0,1fr); gap: 5px; align-items: center; padding: 5px 6px; border-radius: 4px; background: #141920; border: 1px solid #353e49; font-size: .875rem; }
 .relay-group b { color: #a0d7ef; white-space: nowrap; }
@@ -155,8 +154,8 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
   .filters button { padding: 5px 8px; }
   .lesson-list { display: flex; overflow: auto; padding: 1px 1px 5px; scrollbar-width: thin; scroll-snap-type: x proximity; }
   .lesson-button { flex: 0 0 165px; scroll-snap-align: start; }
-  .p1-step-nav .step-rail { display: flex; overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity; }
-  .p1-step-nav .step-rail button { flex: 0 0 172px; scroll-snap-align: start; }
+  .step-rail { display: flex; overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity; }
+  .step-rail button { flex: 0 0 172px; scroll-snap-align: start; }
   .training { margin-top: 12px; }
 }
 @media (max-width: 570px) {
@@ -182,8 +181,8 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
       document.documentElement.dataset.workspaceView = 'training';
     }
   </script>
-  <link rel="stylesheet" href="replay-map.css?v=2">
-  <link rel="stylesheet" href="personal-tasks.css?v=2">
+  <link rel="stylesheet" href="replay-map.css?v=3">
+<link rel="stylesheet" href="personal-tasks.css?v=14">
   <link rel="stylesheet" href="training-flow.css?v=2">
   <link rel="stylesheet" href="coach.css?v=2">
 </head>
@@ -284,6 +283,32 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
         <span id="personal-status" role="status"></span>
         <button type="button" id="personal-undo" hidden>撤销删除</button>
       </div>
+      <section class="p1-groups" id="p1-groups" aria-labelledby="p1-groups-title" hidden>
+        <div class="p1-groups-head">
+          <h3 id="p1-groups-title">P1 三组分工</h3>
+          <p>搬蛋按现有站位。分摊组不抢蛋；坦克原有拉怪任务优先。</p>
+        </div>
+        <div class="p1-group-cards" id="p1-group-cards"></div>
+        <details class="p1-group-pending" id="p1-group-pending" hidden>
+          <summary id="p1-pending-title">待分组</summary>
+          <div class="p1-pending-members" id="p1-pending-members"></div>
+        </details>
+      </section>
+      <section class="p1-groups" id="p2-groups" aria-labelledby="p2-groups-title" hidden>
+        <div class="p1-groups-head p2-groups-head">
+          <h3 id="p2-groups-title">P2 左右分组</h3>
+          <p>按住团员名牌拖进左组或右组，亮框后松手。点名字可查看个人任务。</p>
+          <div class="p2-groups-actions">
+            <button id="p2-egg-overview-open" type="button" aria-haspopup="dialog">背蛋总览</button>
+            <button id="p2-edit-groups" type="button" aria-pressed="false">调整分组</button>
+          </div>
+        </div>
+        <div class="p1-group-cards p2-group-cards" id="p2-group-cards"></div>
+        <details class="p1-group-pending" id="p2-group-pending" open hidden>
+          <summary id="p2-pending-title">待分路</summary>
+          <ul class="p1-group-members p2-pending-members" id="p2-pending-members"></ul>
+        </details>
+      </section>
       <div class="personal-content" id="personal-content" hidden>
         <div class="personal-toolbar">
           <nav id="personal-phases" aria-label="我的任务阶段"></nav>
@@ -297,6 +322,29 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
         <p id="personal-origin" class="personal-origin"></p>
         <div id="personal-actions" class="personal-actions" aria-live="polite"></div>
       </div>
+      <dialog class="personal-dialog p2-egg-overview" id="p2-egg-overview" aria-labelledby="p2-egg-overview-title">
+        <header class="p2-overview-header">
+          <div>
+            <h3 id="p2-egg-overview-title">P2 背蛋总览</h3>
+            <p id="p2-overview-count"></p>
+          </div>
+          <div class="p2-overview-actions">
+            <a id="p2-overview-download" class="p2-overview-download" download="M8-P2-背蛋总览.png" hidden>下载 PNG</a>
+            <button id="p2-overview-close" type="button" autofocus>关闭</button>
+          </div>
+        </header>
+        <p id="p2-overview-status" role="status"></p>
+        <div class="p2-overview-figure" id="p2-overview-figure" hidden>
+          <p>窄屏可左右滑动看全图。</p>
+          <div class="p2-overview-scroll" tabindex="0" role="region" aria-label="蛋位示意图">
+            <canvas id="p2-overview-canvas" role="img" aria-label="左右走廊里的蛋位、背蛋顺序和负责人，详细名单见下方文字版"></canvas>
+          </div>
+        </div>
+        <details class="p2-overview-details">
+          <summary>查看文字版名单</summary>
+          <div class="p2-overview-lists" id="p2-overview-lists"></div>
+        </details>
+      </dialog>
       <dialog class="personal-dialog" id="personal-create-dialog" aria-labelledby="personal-create-title">
         <form id="personal-create-form">
           <h3 id="personal-create-title">新增角色</h3>
@@ -304,6 +352,8 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
           <input id="personal-create-name" name="name" maxlength="24" required autofocus>
           <label for="personal-create-role">岗位</label>
           <select id="personal-create-role" name="role"><option value="">待登记</option></select>
+          <label for="personal-create-class">职业</label>
+          <select id="personal-create-class" name="classKey"><option value="">待登记</option></select>
           <div class="personal-dialog-actions">
             <button id="personal-create-cancel" type="button">取消</button>
             <button class="personal-primary" type="submit">新增角色</button>
@@ -314,12 +364,13 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
     <aside class="lesson-library" aria-label="训练项目">
       <div class="library-head"><h2>团本任务</h2><span id="lesson-count">7 项</span></div>
       <div class="filters" id="filters" aria-label="按阶段筛选"></div>
-      <nav class="lesson-list" id="lesson-list" aria-label="按岗位选任务"></nav>
-      <nav class="p1-step-nav" id="p1-step-nav" aria-labelledby="p1-step-title" hidden>
-        <div class="p1-step-bar">
-          <h3 id="p1-step-title">P1 步骤</h3>
-          <span id="p1-step-total"></span>
+      <nav class="lesson-list" id="lesson-list" aria-label="当前阶段任务"></nav>
+      <nav class="lesson-step-nav" aria-labelledby="lesson-step-title">
+        <div class="lesson-step-bar">
+          <h3 id="lesson-step-title">演练步骤</h3>
+          <span id="lesson-step-total"></span>
         </div>
+        <div class="step-rail" id="step-rail"></div>
       </nav>
     </aside>
 
@@ -360,8 +411,14 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
           <div class="map-frame">
             <div class="map-bar">
               <span class="map-tab"><span class="map-pin" aria-hidden="true"></span> 作战地图 <span class="map-phase-tag" id="map-phase">P1</span></span>
-              <span id="map-mode">主平台</span>
+              <div class="map-bar-actions">
+                <button class="map-overview-button" id="p2-egg-overview-map" type="button" aria-haspopup="dialog" hidden>背蛋总览</button>
+                <span id="map-mode">主平台</span>
+              </div>
             </div>
+            <p class="p1-map-focus" id="p1-map-focus" role="status" hidden>
+              <span>个人视角</span><strong></strong><span class="p1-focus-note"></span>
+            </p>
             <div class="map-shell">
               <canvas id="battle-map" class="map" width="469" height="469" role="img" aria-label="战术站位示意"></canvas>
               <p class="map-notice" id="map-notice" hidden></p>
@@ -394,8 +451,11 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
             </aside>
             <div id="relay-table" class="relay-table" hidden></div>
             <p id="step-note" class="step-note"></p>
+            <section class="p1-position-key" id="p1-position-key" aria-labelledby="p1-position-title" hidden>
+              <h4 id="p1-position-title">站位对照</h4>
+              <ol></ol>
+            </section>
           </div>
-          <div class="step-rail" id="step-rail" aria-label="直接选择步骤"></div>
         </section>
       </div>
       <details class="source">
@@ -409,12 +469,12 @@ h1 span { color: #efe9d8; font-size: .64em; font-weight: 600; margin-left: .5em;
   </main>
 
   <footer class="shell page-foot"><span>BEAT IT 训练资料</span><span>机制与岗位示意 · 不代替团长指挥</span></footer>
-<script src="replay-map-style.js?v=1"></script>
-<script src="p2-room-map.js?v=3"></script>
+<script src="replay-map-style.js?v=2"></script>
+<script src="p2-room-map.js?v=11"></script>
 <script src="p25-p3-room-map.js?v=2"></script>
-<script src="personal-roster.js?v=1"></script>
-<script src="personal-tasks.js?v=3"></script>
-<script src="training-flow.js?v=2"></script>
+<script src="personal-roster.js?v=3"></script>
+<script src="personal-tasks.js?v=24"></script>
+<script src="training-flow.js?v=8"></script>
 <script src="coach-content.js?v=2"></script>
 <script src="coach.js?v=2"></script>
 <script>
@@ -428,18 +488,8 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   const replay = window.M8_TACTICAL_REPLAY;
   const localFile = globalThis.location?.protocol === 'file:';
   const eggIcon = localFile ? 'egg' : 'replay-egg';
-  const portraits = {
-    'front-tank': ['replay-spec-250', 'DeathKnight'],
-    'front-rogue': ['class-rogue', 'Rogue'],
-    'front-shaman': ['replay-spec-264', 'Shaman'],
-    'left-mage': ['replay-spec-62', 'Mage'],
-    'left-druid': ['replay-spec-102', 'Druid'],
-    'right-warrior': ['replay-spec-71', 'Warrior'],
-    'right-mage': ['replay-spec-62', 'Mage'],
-    'rear-warlock': ['replay-spec-266', 'Warlock'],
-    'rear-evoker': ['replay-spec-1473', 'Evoker'],
-    'tail-tank': ['replay-spec-581', 'DemonHunter']
-  };
+  const authoredSlots = new Map(positions.map(unit => [unit.id, unit]));
+  const { classFor } = window.M8PersonalRoster;
   const hostilePortraits = localFile ? { boss: 'boss', 'carry-add': 'carry-add', 'carry-tail': 'carry-tail' }
     : { boss: 'replay-boss', 'carry-add': 'replay-add', 'carry-tail': 'replay-tail' };
   // Keep the reference formation relative to the platform, not the poison margin.
@@ -447,10 +497,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   const place = ({ point: [x, y], ...unit }) => ({
     ...unit, point: [mapLeft + (x - left) * scale, mapTop + (y - top) * scale]
   });
-  const units = positions.map((unit) => {
-    const [replayIcon, characterClass] = portraits[unit.id];
-    return { ...place(unit), icon: localFile ? unit.icon : replayIcon, color: replay.colors[characterClass] };
-  });
+  const units = positions.map(place);
   const hostiles = enemies.map(place);
   const mid = (mapLeft + mapRight) / 2;
   const zoneColors = { left: '#8bddfa', right: '#bdefa2' };
@@ -486,6 +533,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     carrier, point, end, zone, index,
     ...roundedRoute([unitsById.get(carrier).point, ...via, point])
   })));
+  const carrierSlots = new Set(eggs.map(egg => egg.carrier));
   const add = hostiles.find(({ asset }) => asset === 'carry-add');
   const addArrivesAt = .93;
   const tankApproach = roundedRoute([unitsById.get(gather.tank).point, ...gather.tankApproach, gather.taunt]);
@@ -540,10 +588,16 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   }
 
   const soakEnd = gatherFrame(1);
+  const firstTailRing = gather.tailSoaks.find(ring => ring.round === 1);
+  const secondTailRing = gather.tailSoaks.find(ring => ring.round === 2);
+  const regroupRing = { center: [mid, mid], radius: 76 };
+  const regroupCarriers = new Map(soakEnd.carriers.map(({ carrier, actorPoint }) => [
+    carrier, actorPoint.map((value, axis) => value + regroupRing.center[axis] - firstTailRing.center[axis])
+  ]));
   const killTankRoute = roundedRoute([soakEnd.tankPoint, ...kill.tankRoute]);
   const killAddRoute = roundedRoute([soakEnd.addPoint, ...kill.addRoute]);
-  const returnRoutes = soakEnd.carriers.map(({ carrier, actorPoint }, index) => ({
-    carrier, index, ...roundedRoute([actorPoint, ...kill.carrierRoutes[carrier]])
+  const returnRoutes = soakEnd.carriers.map(({ carrier }, index) => ({
+    carrier, index, ...roundedRoute([regroupCarriers.get(carrier), kill.carrierRoutes[carrier].at(-1)])
   }));
 
   function killFrame(progress) {
@@ -680,6 +734,193 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       : moveSoakGroup(waveEnd, firstSoakRoutes, progress, firstSoakLead);
   }
 
+  const supportTints = { 'soak-1': '#a5d8ff', 'soak-2': '#dec1fa' };
+  const secondGroupStart = [118, 349];
+  const supportRings = {
+    opening: { ring: firstTailRing,
+      occupied: [soakEnd.tankPoint, ...soakEnd.carriers.map(actor => actor.actorPoint)],
+      waiting: [245, 355], lead: .52, group: 'soak-1' },
+    rally: { ring: second, occupied: [second.center, ...second.carriers.map(unit => unit.spot), ...second.support.map(unit => unit.spot)],
+      waiting: [194, 230], lead: .07 },
+    upper: { ring: followupSoak.first, occupied: followupSoak.firstGroup.map(unit => unit.spot),
+      waiting: [211, 162], lead: .12, group: 'soak-1' },
+    lower: { ring: followupSoak.second, occupied: followupSoak.secondGroup.map(unit => unit.spot),
+      waiting: [211, 284], lead: secondSoakLead, group: 'soak-2' }
+  };
+  const supportStages = { 4: 'opening', 6: 'rally', 7: 'rally', 10: 'upper', 11: 'lower' };
+  // Fixed offsets keep the loose formation stable between frames and replays.
+  const waitingOffsets = [
+    [0, 10], [22, -13], [48, 26], [71, -4], [95, 17],
+    [111, -19], [125, 33], [17, 46], [62, 53], [94, 59]
+  ];
+  function waitingPoint([x, y], index) {
+    const [dx, dy] = waitingOffsets[index % waitingOffsets.length];
+    return [x + dx, y + dy + Math.floor(index / waitingOffsets.length) * 103];
+  }
+
+  function openRingSpots(ring, occupied, count) {
+    const [cx, cy] = ring.center;
+    const candidates = [];
+    const limit = ring.radius - 10;
+    for (let y = -limit; y <= limit; y += 6) {
+      for (let x = -limit; x <= limit; x += 6) {
+        if (Math.hypot(x, y) <= limit) {
+          const point = [cx + x, cy + y];
+          candidates.push({ point, clearance: Math.min(...occupied.map(other => distanceBetween(point, other))) });
+        }
+      }
+    }
+    // Fill the largest gaps first without moving any of the original actor anchors.
+    return Array.from({ length: Math.min(count, candidates.length) }, () => {
+      candidates.sort((a, b) => b.clearance - a.clearance);
+      const { point } = candidates.shift();
+      for (const candidate of candidates) candidate.clearance = Math.min(candidate.clearance, distanceBetween(candidate.point, point));
+      return point;
+    });
+  }
+
+  function supportRoutes({ ring, occupied, waiting, lead, group }, support) {
+    const groupMembers = support.filter(unit => !group || group === unit.group);
+    return openRingSpots(ring, occupied, groupMembers.length).map((point, index) => ({
+      ...groupMembers[index], point, from: waitingPoint(waiting, index), start: lead + Math.min(index * .028, .23)
+    }));
+  }
+
+  let plannedSupport;
+  let supportPlans;
+  function supportFrame(step, progress, support) {
+    if (!support?.length) return [];
+    const stage = supportStages[step];
+    if (!stage) return [];
+    if (plannedSupport !== support) {
+      plannedSupport = support;
+      supportPlans = Object.fromEntries(Object.entries(supportRings).map(([key, entry]) => [key, supportRoutes(entry, support)]));
+      supportPlans.openingSecond = support.filter(unit => unit.group === 'soak-2').map((unit, index) => ({
+        ...unit, point: waitingPoint(secondGroupStart, index), arrived: false
+      }));
+    }
+    const finish = stage === 'opening' ? .96 : .89;
+    const actors = supportPlans[stage].map(({ from, point, start, ...unit }) => {
+      const travel = step === 7 ? 1 : clamp((progress - start) / (finish - start));
+      return { ...unit, point: mix(from, point, ease(travel)), arrived: travel === 1 };
+    });
+    return stage === 'opening' ? [...actors, ...supportPlans.openingSecond] : actors;
+  }
+
+  const p1Motion = window.M8_LIBRARY.clips.find(clip => clip.scene === 'p1carry').step_motion_ms;
+  const approachMotion = p1Motion[4];
+  const festerCastMs = 4000;
+  const festerExitMs = 1800;
+  const firstTailDelayMs = 1750;
+  const secondTailMoveMs = 2050;
+  const secondTailHoldMs = 650;
+  const openingMotion = approachMotion + festerCastMs + firstTailDelayMs + secondTailMoveMs + secondTailHoldMs;
+  const secondCastStart = Math.round(p1Motion[7] * .68);
+  const secondReleaseMs = 1000;
+  const secondMotion = secondCastStart + festerCastMs + secondReleaseMs;
+  const openingRing = { center: soakEnd.addPoint, radius: gather.addRadius };
+  const emptySupport = [];
+  let festerSupport;
+  let festerSpots;
+  let secondTailSpots;
+  let regroupSupportSpots;
+
+  function openingFesterFrame(progress, { slots, support = emptySupport } = {}) {
+    const elapsed = openingMotion * clamp(progress);
+    const approach = clamp(elapsed / approachMotion);
+    const cast = clamp((elapsed - approachMotion) / festerCastMs);
+    const afterCast = elapsed - approachMotion - festerCastMs;
+    const release = clamp(afterCast / festerExitMs);
+    const casting = elapsed >= approachMotion && elapsed < approachMotion + festerCastMs;
+    const burst = cast === 1 && release < .3;
+    const afterFirst = afterCast - firstTailDelayMs;
+    const firstLanded = afterFirst >= 0;
+    const firstImpact = clamp(afterFirst / 680);
+    const secondTravel = ease(clamp(afterFirst / secondTailMoveMs));
+    const gathering = gatherFrame(approach);
+    const { tankPoint } = gathering;
+    const carriers = firstLanded ? gathering.carriers.map((unit, index) => {
+      const travel = ease(clamp((afterFirst - index * 45) / (secondTailMoveMs - 160)));
+      return { ...unit, picked: false, actorPoint: mix(unit.actorPoint, regroupCarriers.get(unit.carrier), travel) };
+    }) : gathering.carriers;
+    const front = unitsById.get('front-tank').point;
+    if (support !== festerSupport) {
+      festerSupport = support;
+      const settled = supportFrame(4, 1, support);
+      const firstGroup = settled.filter(unit => unit.group === 'soak-1');
+      const occupied = [soakEnd.tankPoint, ...soakEnd.carriers.map(unit => unit.actorPoint), ...firstGroup.map(unit => unit.point)];
+      const secondCount = settled.length - firstGroup.length;
+      festerSpots = openRingSpots(openingRing, occupied, 1 + secondCount);
+      secondTailSpots = openRingSpots(secondTailRing, [secondTailRing.center], secondCount);
+      regroupSupportSpots = new Map(openRingSpots(regroupRing, [...regroupCarriers.values()], firstGroup.length)
+        .map((point, index) => [firstGroup[index].id, point]));
+    }
+    const returning = 1 - ease(clamp((release - .3) / .7));
+    const frontTravel = release > 0 ? returning : ease(clamp((cast - .02) / .76));
+    const frontPoint = mix(front, festerSpots[0], frontTravel);
+    let nextSecond = 0;
+    const reinforcements = supportFrame(4, approach, support).map(unit => {
+      if (unit.group === 'soak-1') {
+        const destination = regroupSupportSpots.get(unit.id);
+        return firstLanded && destination ? { ...unit, point: mix(unit.point, destination, secondTravel) } : unit;
+      }
+      const index = nextSecond++;
+      const target = festerSpots[index + 1];
+      if (!target) return unit;
+      const start = .07 + Math.min(index * .028, .16);
+      const travel = ease(clamp((approach - start) / (.94 - start)));
+      const destination = secondTailSpots[index];
+      const point = firstLanded && destination ? mix(target, destination, secondTravel) : mix(unit.point, target, travel);
+      return { ...unit, point, arrived: travel === 1, secondReady: Boolean(destination && secondTravel === 1) };
+    });
+    const announced = [
+      ...carriers.map(unit => [unit.carrier, unit.actorPoint]),
+      [gather.tank, tankPoint], ['front-tank', frontPoint]
+    ].filter(([slot]) => !slots || slots.has(slot)).map(([, point]) => point);
+    announced.push(...reinforcements.map(unit => unit.point));
+    const inside = announced.filter(point => distanceBetween(point, gathering.addPoint) <= openingRing.radius).length;
+    return { ...gathering, carriers, approach, cast, casting, release, burst, frontPoint, reinforcements, inside,
+      total: announced.length, firstLanded, firstImpact };
+  }
+
+  function secondFesterFrame(step, progress, reinforcements = [], slots) {
+    const elapsed = step === 7 ? clamp(progress) * secondMotion : 0;
+    const moveTime = step === 7 ? clamp(elapsed / p1Motion[7]) : progress;
+    const frame = secondFrame(step, moveTime);
+    const cast = clamp((elapsed - secondCastStart) / festerCastMs);
+    const release = clamp((elapsed - secondCastStart - festerCastMs) / secondReleaseMs);
+    const casting = elapsed >= secondCastStart && cast < 1;
+    const landed = cast === 1;
+    const burst = landed && release < .54;
+    const actors = [...frame.support, ...frame.carriers].filter(unit => !slots || slots.has(unit.id ?? unit.carrier));
+    const points = [...actors.map(unit => unit.actorPoint), ...reinforcements.map(unit => unit.point)];
+    const inside = points.filter(point => distanceBetween(point, second.center) <= second.radius).length;
+    return { ...frame, moveTime, cast, casting, landed, burst, release, inside, total: points.length };
+  }
+
+  function playerIcon(images, classKey, role) {
+    return images[replay.classIcon(classKey)] ?? images[`role-${role}`];
+  }
+
+  function paintSupport(ctx, members, images) {
+    for (const { id, name, point, group, number, classKey, role } of members) {
+      paintPlayer(id, (own, visibility) => {
+        const tint = supportTints[group];
+        const color = replay.colors[classKey] ?? tint;
+        const radius = own ? 10 : 9;
+        const badge = [point[0] + radius * .78, point[1] + radius * .78];
+        ctx.save();
+        ctx.globalAlpha *= visibility;
+        if (own) spotlight(ctx, point, 13);
+        replay.actor(ctx, playerIcon(images, classKey, role), point, { color, radius });
+        replay.zone(ctx, badge, 5.5, { color: tint, fill: '#101b2a', weight: 1 });
+        replay.label(ctx, String(number), badge, { color: '#f8fbff', size: 8 });
+        if (own) replay.label(ctx, name, [point[0], point[1] - 19], { color, boxed: true });
+        ctx.restore();
+      });
+    }
+  }
+
   function label(ctx, text, x, y, color, size = 14, tight = false) {
     replay.label(ctx, text, [x, y], { color, size, boxed: !tight });
   }
@@ -709,42 +950,79 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   }
 
   let focusId;
+  let carrierView;
   let rosterSlots;
+  let foregroundPlayer;
+  const dimmedPlayer = .24;
   const roleColors = { tank: '#b7caff', healer: '#86deb8', melee: '#e8ac8f', ranged: '#9cdaff' };
 
-  function station(ctx, { id, name, icon, color, point, role }, step, images, activity, carryFocus = false) {
+  function playerAt(slot, slots = rosterSlots) {
+    return slots ? slots.get(slot)?.id : slot;
+  }
+
+  function carryTeammate(slot, id = playerAt(slot)) {
+    return carrierView && id != null && carrierSlots.has(slot);
+  }
+
+  function paintPlayer(id, draw, keepBright = false) {
+    if (focusId !== null && id === focusId) foregroundPlayer = () => draw(true, 1);
+    else draw(false, focusId === null || keepBright ? 1 : dimmedPlayer);
+  }
+
+  function spotlight(ctx, point, radius) {
+    replay.zone(ctx, point, radius, { color: '#6bdcff75', fill: '#57d3f333', weight: 4.5 });
+    replay.zone(ctx, point, radius, { color: '#dcfbff', weight: 1.7 });
+  }
+
+  function eggHelper(step, id, support) {
+    return step === 1 && id != null ? support?.find(unit => unit.id === id) : undefined;
+  }
+
+  function hasActor(step, id, { slots, support } = {}) {
+    return id != null && (units.some(unit => playerAt(unit.id, slots ?? null) === id) ||
+      Boolean(eggHelper(step, id, support)) ||
+      supportFrame(step, 1, support).some(unit => unit.id === id));
+  }
+
+  function station(ctx, unit, step, images, activity, carryFocus = false) {
+    const id = playerAt(unit.id);
+    const keepBright = carryTeammate(unit.id, id);
+    paintPlayer(id, (own, visibility) => drawStation(ctx, unit,
+      step, images, activity, carryFocus, own, visibility, keepBright), keepBright);
+  }
+
+  function drawStation(ctx, { id, name, point, role }, step, images, activity, carryFocus, own, visibility, keepBright) {
     const [x, y] = activity?.actorPoint ?? point;
     const compact = activity?.compact ?? 0;
     const member = rosterSlots?.get(id);
     if (rosterSlots && !member) {
+      ctx.save();
+      ctx.globalAlpha *= visibility;
       replay.zone(ctx, [x, y], 8 - compact * 2, { color: '#adbed17f', dashed: true, weight: 1 });
       replay.label(ctx, '待分配', [x, y + 14], { color: '#adbed1', size: 9 });
+      ctx.restore();
       return;
     }
-    if (member) {
-      name = member.name;
-      const baseRole = role === 'flex' ? 'ranged' : role;
-      if (member.id !== id || member.role && member.role !== baseRole) {
-        const currentRole = member.role || baseRole;
-        icon = `role-${currentRole}`;
-        color = roleColors[currentRole];
-      }
-    }
+    name = member?.name ?? name;
+    const currentRole = member?.role || (role === 'flex' ? 'ranged' : role);
+    const classKey = classFor(member ?? { slotId: id }, authoredSlots);
+    const color = replay.colors[classKey] ?? roleColors[currentRole];
     const emphasize = activity?.emphasize === true;
     const picked = Boolean(activity?.picked);
     const [labelX, labelY] = activity?.labelOffset ?? [0, 13];
     const opacity = emphasize || step === 0 ? 1 : .85 + .15 * ease(clamp((activity?.move ?? 0) * 12));
-    const own = focusId === id;
-    const focus = own ? 1 : focusId ? .42 : carryFocus && !picked ? .4 : 1;
-    if (own) replay.zone(ctx, [x, y], 15 - compact * 2, { color: '#c9e6ff', weight: 2.1 });
-    replay.actor(ctx, images[icon], [x, y], {
-      color, radius: 9.5 - compact * 2.9 + (emphasize ? 1 : 0), alpha: opacity * focus * (activity?.opacity ?? 1),
+    const ambientFocus = carryFocus && !picked ? .4 : 1;
+    const fullOpacity = own || keepBright;
+    const alpha = fullOpacity ? 1 : opacity * visibility * ambientFocus * (activity?.opacity ?? 1);
+    if (own) spotlight(ctx, [x, y], 15 - compact * 2);
+    replay.actor(ctx, playerIcon(images, classKey, currentRole), [x, y], {
+      color, radius: 9.5 - compact * 2.9 + (emphasize ? 1 : 0), alpha,
       egg: picked ? 'small' : undefined, eggImage: images[eggIcon]
     });
     ctx.save();
-    ctx.globalAlpha *= Math.sqrt(focus) * opacity * (activity?.labelOpacity ?? 1);
+    ctx.globalAlpha *= fullOpacity ? 1 : visibility * Math.sqrt(ambientFocus) * opacity * (activity?.labelOpacity ?? 1);
     replay.label(ctx, name, [x + labelX * compact, y + 18 + (labelY - 18) * compact + (emphasize ? 2 : 0)], {
-      color, size: 11 - compact * 2
+      color, size: 11 - compact * 2, boxed: own
     });
     ctx.restore();
   }
@@ -769,9 +1047,13 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     replay.egg(ctx, image, point, { radius: 8.5, shieldPct: hp > 0 ? hp * 100 : undefined });
   }
 
-  function drawPickupRoute(ctx, { route, zone, move, picked }) {
+  function routeVisibility(slot) {
+    return focusId === null || playerAt(slot) === focusId || carryTeammate(slot) ? 1 : dimmedPlayer;
+  }
+
+  function drawPickupRoute(ctx, { carrier, route, zone, move, picked }) {
     if (!move || picked) return;
-    replay.trail(ctx, route, { color: zoneColors[zone], alpha: .7, dashed: true, weight: 1.5 });
+    replay.trail(ctx, route, { color: zoneColors[zone], alpha: .7 * routeVisibility(carrier), dashed: true, weight: 1.5 });
   }
 
   function tailSoaks(ctx) {
@@ -788,20 +1070,71 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     replay.zone(ctx, point, radius, { fill: '#499bdd26', color: '#8bcbfc', dashed: true, weight: 1.8 });
   }
 
-  function paintSoakRoster(ctx, step, images, carriers, tankActivity) {
+  function rallyEffect(ctx, point, radius, progress, ready) {
+    const [x, y] = point;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, ready ? '#9cecc926' : '#b8f2ff3b');
+    glow.addColorStop(.75, ready ? '#7fdfa019' : '#64bfff14');
+    glow.addColorStop(1, '#67b8e300');
+    replay.zone(ctx, point, radius, { color: ready ? '#a8ecc9' : '#93d4ff', fill: glow, weight: ready ? 2.1 : 1.2 });
+    if (ready) return;
+    for (let i = 0; i < 2; i++) {
+      const pulse = (progress * 2.5 + i * .5) % 1;
+      ctx.save();
+      ctx.globalAlpha *= (1 - pulse) * .76;
+      replay.zone(ctx, point, radius * (1 - .82 * pulse), { color: '#c9f6ff', weight: 2.3 });
+      ctx.restore();
+    }
+  }
+
+  function paintFesterRing(ctx, point, radius, { casting, cast, burst, release, inside, total }) {
+    if (casting || burst) rallyEffect(ctx, point, radius, cast, inside === total);
+    if (burst) {
+      const pulse = clamp(release / .3);
+      replay.zone(ctx, point, radius * (.68 + pulse * .32), {
+        color: '#d8fff2', fill: '#a5f2c836', weight: 3 * (1 - pulse) + 1
+      });
+    }
+  }
+
+  function paintFesterHud(ctx, { casting, cast, inside, total }) {
+    const tint = inside === total ? '#bff3d7' : '#c7edff';
+    label(ctx, casting ? '溃烂爆发 · 所有人进小怪圈' : '溃烂爆发 · 已落地', mid, mapBottom - 48, tint, 14);
+    ctx.fillStyle = '#111b28';
+    ctx.fillRect(mid - 81, mapBottom - 34, 162, 7);
+    ctx.fillStyle = tint;
+    ctx.fillRect(mid - 80, mapBottom - 33, 160 * cast, 5);
+    const time = ((1 - cast) * festerCastMs / 1000).toFixed(1);
+    label(ctx, `${inside} / ${total} 已进圈${casting ? ' · ' + time + ' 秒' : ''}`, mid, mapBottom - 15, tint, 13);
+  }
+
+  function paintSoakRoster(ctx, step, images, carriers, tankActivity, frontActivity) {
     const roster = new Map(carriers.map((actor) => [actor.carrier, actor]));
-    const carryFocus = carriers.some(({ picked }) => picked);
+    const carryFocus = !frontActivity && carriers.some(({ picked }) => picked);
     station(ctx, unitsById.get(gather.tank), step, images, tankActivity);
     const group = units.filter(({ id }) => id !== gather.tank).sort((a, b) =>
       Number(Boolean(roster.get(a.id)?.picked)) - Number(Boolean(roster.get(b.id)?.picked)));
     for (const unit of group) {
-      station(ctx, unit, step, images, roster.get(unit.id), carryFocus);
+      station(ctx, unit, step, images, unit.id === 'front-tank' ? frontActivity : roster.get(unit.id), carryFocus);
     }
   }
 
-  function paintGather(ctx, progress, images) {
-    const { carriers, tankPoint, addPoint, taunted, pull, follow, settledFade } = gatherFrame(progress);
+  function paintGather(ctx, frame, images) {
+    const { carriers, tankPoint, frontPoint, addPoint, taunted, pull, follow, settledFade,
+      approach, cast, casting, burst, release, reinforcements, firstLanded, firstImpact } = frame;
     addZone(ctx, addPoint);
+    paintFesterRing(ctx, addPoint, gather.addRadius, frame);
+    if (cast === 1 && !burst) {
+      const activeTail = firstLanded ? secondTailRing : firstTailRing;
+      replay.zone(ctx, activeTail.center, activeTail.radius, { color: '#e0c5ff', fill: '#ae8ee62c', weight: 2.3 });
+      if (firstLanded && firstImpact < 1) {
+        ctx.save();
+        ctx.globalAlpha *= 1 - firstImpact;
+        replay.zone(ctx, firstTailRing.center, firstTailRing.radius * (.78 + .22 * firstImpact),
+          { color: '#fff2dc', fill: '#efd3ff45', weight: 4 });
+        ctx.restore();
+      }
+    }
     paintLandmarks(ctx, 4, images);
     if (taunted && follow < 1) {
       replay.trail(ctx, [addPoint, tankPoint], { color: '#ffbc86', dashed: true, weight: follow ? 1.5 : 2.5 });
@@ -812,15 +1145,31 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       opacity: 1 - .5 * settledFade
     });
     paintSoakRoster(ctx, 4, images, carriers, {
-      actorPoint: tankPoint, labelOffset: gather.tankLabel, move: clamp(progress * 16),
-      compact: ease(clamp((pull - .55) / .45)), opacity: 1 - .5 * settledFade
-    });
-    if (taunted && progress < .405) label(ctx, '焱喵嘲讽', 264, 198, '#ffd79d', 14);
+      actorPoint: tankPoint, labelOffset: gather.tankLabel, move: clamp(approach * 16),
+      compact: ease(clamp((pull - .55) / .45)), opacity: casting || burst ? 1 : 1 - .5 * settledFade
+    }, casting || burst || release > 0 && release < 1 ? { actorPoint: frontPoint, move: 1, compact: .8 } : undefined);
+    paintSupport(ctx, reinforcements, images);
+    if (casting || burst) {
+      paintFesterHud(ctx, frame);
+      return;
+    }
+    if (cast === 1) {
+      const secondGroup = reinforcements.filter(unit => unit.group === 'soak-2');
+      const ready = secondGroup.filter(unit => unit.secondReady).length;
+      if (!firstLanded) {
+        label(ctx, '溃烂爆发已落地 · 二组留在右侧', mid, mapBottom - 39, '#c7edff', 12);
+        label(ctx, '等下方一分摊落地', mid, mapBottom - 15, '#f3d39c', 14);
+      } else {
+        label(ctx, '一分摊落地 · 原背蛋手和一组回中场', mid, mapBottom - 39, '#f3d39c', 12);
+        label(ctx, secondGroup.length ? `二组右上就位 · ${ready} / ${secondGroup.length}` : '按口令准备右上二分摊',
+          mid, mapBottom - 15, supportTints['soak-2'], 14);
+      }
+      return;
+    }
+    label(ctx, '溃烂爆发前 · 两组一起集合', mid, mapBottom - 39, '#c7edff', 12);
+    if (taunted && approach < .405) label(ctx, '焱喵嘲讽', 264, 198, '#ffd79d', 14);
     const ready = carriers.filter(({ arrived }) => arrived).length;
-    const status = ready === carriers.length && follow === 1
-      ? '实体尾巴 · 分摊 1 就位'
-      : !taunted ? '带蛋集合 · 焱喵去接小怪'
-        : `带蛋集合 ${ready} / ${carriers.length} · 焱喵带怪`;
+    const status = !taunted ? '带蛋集合 · 焱喵去接小怪' : `带蛋集合 ${ready} / ${carriers.length} · 焱喵带怪`;
     label(ctx, status, mid, mapBottom - 15, '#f3d39c', 14);
   }
 
@@ -870,30 +1219,30 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     label(ctx, status, mid, mapBottom - 15, '#f3d39c', 14);
   }
 
-  function paintSecond(ctx, step, progress, images) {
-    const frame = secondFrame(step, progress);
-    const readyCount = frame.carriers.filter((unit) => unit.arrived).length;
+  function paintSecond(ctx, step, progress, images, reinforcements) {
+    const frame = secondFesterFrame(step, progress, reinforcements, rosterSlots);
+    const { inside, total, casting, landed, moveTime } = frame;
     addZone(ctx, second.center, second.radius);
+    paintFesterRing(ctx, second.center, second.radius, frame);
     paintLandmarks(ctx, step, images);
     enemy(ctx, { ...add, name: '第二只大怪', point: second.center, radius: 24 }, images, {
       compact: .9, captionAbove: true, captionDrop: 28, captionShift: 99,
-      opacity: step === 7 ? 1 - .46 * ease(clamp((progress - .6) / .3)) : 1
+      opacity: step === 7 ? 1 - .46 * ease(clamp((moveTime - .6) / .3)) : 1
     });
     for (const egg of frame.eggs) drawEgg(ctx, egg, images[eggIcon]);
     const carryFocus = frame.carriers.some(({ picked }) => picked);
     for (const actor of frame.support) station(ctx, unitsById.get(actor.id), step, images, actor, carryFocus);
     for (const actor of frame.carriers) station(ctx, unitsById.get(actor.carrier), step, images, actor);
+    paintSupport(ctx, reinforcements, images);
     if (step === 7) label(ctx, '面向 Boss ↑', mid - 114, 91, '#bceafd', 13);
-    const pickedCount = frame.carriers.filter((unit) => unit.picked).length;
-    const status = step === 6 ? `${frame.eggs.length} 颗小蛋 · 不背蛋的先进圈`
-      : readyCount === frame.carriers.length ? '全员进圈 · 四人背蛋'
-        : `只让四人背蛋 · 已拾取 ${pickedCount} / 4`;
-    label(ctx, status, mid, mapBottom - 15, '#f3d39c', 14);
+    if (casting || landed) paintFesterHud(ctx, frame);
+    else label(ctx, `小怪蓝圈 · ${inside} / ${total} 就位 · ${step === 6 ? '空手先进' : '全员进圈'}`,
+      mid, mapBottom - 15, '#c7edff', 14);
   }
 
-  function drawDodgeArrow(ctx, route, color) {
-    replay.trail(ctx, route, { color: '#10191c', alpha: .8, weight: 4 });
-    replay.trail(ctx, route, { color, weight: 2.25, arrow: true });
+  function drawDodgeArrow(ctx, route, color, visibility) {
+    replay.trail(ctx, route, { color: '#10191c', alpha: .8 * visibility, weight: 4 });
+    replay.trail(ctx, route, { color, alpha: visibility, weight: 2.25, arrow: true });
   }
 
   function paintWave(ctx, step, progress, images) {
@@ -910,7 +1259,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     ctx.restore();
     for (const egg of frame.eggs) drawEgg(ctx, egg, images[eggIcon]);
     if (step === 9) {
-      for (const { arrow, color } of frame.actors) if (arrow) drawDodgeArrow(ctx, arrow, color);
+      for (const { id, arrow, color } of frame.actors) if (arrow) drawDodgeArrow(ctx, arrow, color, routeVisibility(id));
     }
     for (const actor of [...waveTanks, ...frame.actors]) station(ctx, unitsById.get(actor.id), step, images, actor, true);
     const count = frame.actors.filter(({ picked }) => picked).length;
@@ -919,7 +1268,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     label(ctx, status, mid, mapBottom - 15, '#f3d39c', 14);
   }
 
-  function paintFollowupSoak(ctx, step, progress, images) {
+  function paintFollowupSoak(ctx, step, progress, images, reinforcements) {
     paintLandmarks(ctx, step, images);
     const secondSoak = step === 11;
     for (const stage of ['first', 'second']) {
@@ -934,12 +1283,18 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     }
     const { actors, ready } = followupSoakFrame(progress, secondSoak);
     for (const actor of [...waveTanks, ...actors]) station(ctx, unitsById.get(actor.id), step, images, actor, true);
+    paintSupport(ctx, reinforcements, images);
     const round = secondSoak ? '二分摊' : '一分摊';
     const total = secondSoak ? secondSoakRoutes.size : firstSoakRoutes.size;
     const status = ready === total ? `${round} · ${total} 人背蛋就位`
       : secondSoak && progress <= secondSoakLead ? '二分摊 · 等波过去再进'
         : `${round} · 就位 ${ready} / ${total}`;
     label(ctx, status, mid, mapBottom - 15, '#f3d39c', 14);
+    if (reinforcements.length) {
+      const staged = reinforcements.filter(unit => unit.arrived).length;
+      label(ctx, `分摊 ${secondSoak ? 2 : 1} 组 · 补位 ${staged} / ${reinforcements.length}`,
+        mid, mapBottom - 40, supportTints[secondSoak ? 'soak-2' : 'soak-1'], 13);
+    }
   }
 
   function paintLandmarks(ctx, step, images) {
@@ -969,11 +1324,21 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   }
 
   function paint(ctx, step, progress, focus, images, basePainted = false, roster) {
-    focusId = focus === 'all' ? null : focus;
-    rosterSlots = roster;
+    focusId = focus ?? null;
+    rosterSlots = roster?.slots;
+    carrierView = focusId !== null && eggs.some(({ carrier }) => playerAt(carrier) === focusId);
+    foregroundPlayer = null;
     if (!basePainted) paintBase(ctx, step, images);
+    if (step === 4) paintGather(ctx, openingFesterFrame(progress, roster), images);
+    else paintStep(ctx, step, progress, images, supportFrame(step, progress, roster?.support));
+    const helper = eggHelper(step, focusId, roster?.support);
+    if (helper) paintSupport(ctx, [{ ...helper, point: [mapLeft + 110, mapTop + 173] }], images);
+    foregroundPlayer?.();
+  }
+
+  function paintStep(ctx, step, progress, images, reinforcements) {
     if (step >= 10) {
-      paintFollowupSoak(ctx, step, progress, images);
+      paintFollowupSoak(ctx, step, progress, images, reinforcements);
       return;
     }
     if (step >= 8) {
@@ -981,15 +1346,11 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       return;
     }
     if (step >= 6) {
-      paintSecond(ctx, step, progress, images);
+      paintSecond(ctx, step, progress, images, reinforcements);
       return;
     }
     if (step === 5) {
       paintKill(ctx, progress, images);
-      return;
-    }
-    if (step === 4) {
-      paintGather(ctx, progress, images);
       return;
     }
     const frame = step > 0 ? eggFrame(step, progress) : [];
@@ -1011,39 +1372,48 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
 
   window.M8_CARRY_MAP = {
     images: [...new Set([eggIcon, ...p1Markers.map(([id]) => id), ...Object.values(hostilePortraits),
-      ...units.map(({ icon }) => icon), ...Object.keys(roleColors).map(role => `role-${role}`)])],
+      ...replay.classImages, ...Object.keys(roleColors).map(role => `role-${role}`)])],
     continuous: true,
     baseKey: (step) => step >= 6 ? 3 : step >= 4 ? 2 : Number(step > 0),
     paintBase,
     paint,
+    hasActor,
     eggFrame,
     gatherFrame,
     killFrame,
     secondFrame,
     waveFrame,
-    followupSoakFrame
+    followupSoakFrame,
+    supportFrame,
+    openingMotion,
+    openingFesterFrame,
+    secondMotion,
+    secondFesterFrame
   };
 })();
 
 (() => {
   const library = window.M8_LIBRARY.clips;
-  const flowEntries = window.M8TrainingFlow.prepare(library);
+  const trainingFlow = window.M8TrainingFlow;
+  const fullFlow = trainingFlow.prepare(library);
+  const clipOrders = new Map(library.map(clip => [clip, clip.step_order ?? clip.beats.map((_, step) => step)]));
+  let flowEntries = fullFlow;
+  let personalP1;
+  let personalP2;
   const art = { ...window.M8_LIBRARY.art,
     'p2-west': 'assets/p2-west.webp', 'p2-east': 'assets/p2-east.webp', ...window.M8_TACTICAL_REPLAY?.art };
   const mapDrawers = { p1carry: window.M8_CARRY_MAP, ...window.M8_P2_MAPS, ...window.M8_FINAL_PHASE_MAPS };
-  const phases = ['全部', 'P1', 'P2', 'P2.5', 'P3'];
   const names = { star: '星星', circle: '橙圈', cross: '红叉', skull: '骷髅', square: '方块', moon: '月亮', triangle: '三角', diamond: '菱形' };
   const $ = (id) => document.getElementById(id);
   const canvas = $('battle-map');
   const ctx = canvas.getContext('2d');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const loadedImages = new Map();
-  const state = { filter: '全部', clip: library[0], image: null, texture: null, backdrops: new Map(), request: 0,
-    step: 0, time: 0, playing: false, singleStep: false, resumeWhenVisible: false,
-    fullRun: false, runOnLoad: false, relayVariant: 0, ended: false, frame: -1, previous: null, handle: 0,
+  const state = { clip: library[0], image: null, texture: null, backdrops: new Map(), request: 0,
+    step: 0, time: 0, endHold: null, playing: false, resumeWhenVisible: false,
+    fullRun: false, playOnLoad: false, relayVariant: 0, ended: false, frame: -1, previous: null, handle: 0,
     speed: 1, pauseEachStep: false, waitingForNext: false };
   const lead = 430;
-  const hold = 2050;
   const inWorkspace = document.documentElement.dataset.workspaceView === 'training';
   const workspaceSource = 'beat-it-m8-workspace';
   const coachRoute = /^#coach(?:\/(prep|p1|p2|p25|p3))?$/;
@@ -1051,20 +1421,20 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   let view = 'map';
   let personalTasks;
   let coach;
-  const flowView = window.M8TrainingFlow.mount(flowEntries, {
+  const flowView = trainingFlow.mount(flowEntries, {
     start() {
       state.fullRun = true;
       goToFlowStep(0, true);
       $('training-flow-title').closest('section').scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
     },
     jump(index) {
-      const playing = state.fullRun && (state.playing || state.runOnLoad);
+      const playing = state.fullRun && (state.playing || state.playOnLoad || state.resumeWhenVisible);
       state.fullRun = true;
       goToFlowStep(index, playing);
     },
     exit() {
       state.fullRun = false;
-      state.runOnLoad = false;
+      state.playOnLoad = false;
       state.resumeWhenVisible = false;
       state.ended = false;
       stop();
@@ -1096,9 +1466,9 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     return entry;
   }
 
-  function backdropFor(painter, width, height) {
+  function backdropFor(painter, width, height, step) {
     if (!painter?.paintBase) return state.texture;
-    const key = painter.baseKey?.(state.step) ?? state.step;
+    const key = painter.baseKey?.(step) ?? step;
     if (!state.backdrops.has(key)) {
       const layer = document.createElement('canvas');
       layer.width = canvas.width;
@@ -1106,7 +1476,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       const base = layer.getContext('2d', { alpha: false });
       base.setTransform(layer.width / width, 0, 0, layer.height / height, 0, 0);
       if (state.texture) base.drawImage(state.texture, 0, 0, width, height);
-      painter.paintBase(base, state.step, state.image);
+      painter.paintBase(base, step, state.image);
       state.backdrops.set(key, layer);
     }
     return state.backdrops.get(key);
@@ -1115,7 +1485,8 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   function draw(index, progress = 1) {
     const painter = mapDrawers[state.clip.scene];
     const renderedProgress = painter?.continuous ? progress : Math.round(progress * 48);
-    const focus = state.clip.scene === 'p1carry' ? personalTasks?.focus() || 'all' : 'all';
+    const frame = isPersonalCircle() ? trainingFlow.mergedP1Circle(state.clip, progress, painter.secondMotion) : { step: state.step, progress };
+    const focus = state.clip.scene === 'p1carry' ? personalTasks?.focus() ?? null : 'all';
     const key = painter ? `${state.step}:${renderedProgress}:${focus}` : index;
     if (!state.image || state.frame === key) return;
     const { columns } = state.clip;
@@ -1124,12 +1495,12 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     const x = index % columns * width;
     const y = Math.floor(index / columns) * height;
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-    ctx.drawImage(backdropFor(painter, width, height), 0, 0, width, height);
+    ctx.drawImage(backdropFor(painter, width, height, frame.step), 0, 0, width, height);
     if (painter) {
       ctx.save();
-      const roster = state.clip.scene === 'p1carry' ? personalTasks?.slots()
+      const roster = state.clip.scene === 'p1carry' ? personalTasks?.p1Formation()
         : state.clip.phase === 'P2' ? personalTasks?.selection() : undefined;
-      painter.paint(ctx, state.step, progress, focus, state.image, Boolean(painter.paintBase), roster);
+      painter.paint(ctx, frame.step, frame.progress, focus, state.image, Boolean(painter.paintBase), roster);
       ctx.restore();
     } else ctx.drawImage(state.image, x, y, width, height, 0, 0, width, height);
     state.frame = key;
@@ -1142,12 +1513,39 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     draw(state.step * frames + offset, progress);
   }
 
+  function localOrder(clip = state.clip) {
+    return drillFor(clip)?.order ?? clipOrders.get(clip);
+  }
+
+  function drillFor(clip) {
+    return clip.scene === 'p1carry' ? personalP1 : clip.scene === 'lanes' ? personalP2 : null;
+  }
+
+  function isPersonalCircle() {
+    return personalP1 && state.clip.scene === 'p1carry' && state.step === 7;
+  }
+
+  function syncPersonalDrills() {
+    const nextP1 = personalTasks?.p1Drill();
+    const nextP2 = personalTasks?.p2Drill();
+    const p1Changed = nextP1?.group !== personalP1?.group;
+    const p2Changed = nextP2?.group !== personalP2?.group;
+    if (p1Changed || p2Changed) {
+      personalP1 = nextP1;
+      personalP2 = nextP2;
+      flowEntries = trainingFlow.forPersonalScene(fullFlow, 'p1carry', personalP1);
+      flowEntries = trainingFlow.forPersonalScene(flowEntries, 'lanes', personalP2);
+      flowView.setEntries(flowEntries);
+    }
+    return { p1Changed, p2Changed };
+  }
+
   function localPosition() {
-    return state.clip.step_order?.indexOf(state.step) ?? state.step;
+    return localOrder().indexOf(state.step);
   }
 
   function stepAt(position) {
-    return state.clip.step_order?.[position] ?? position;
+    return localOrder()[position];
   }
 
   function positionInSequence() {
@@ -1155,7 +1553,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   }
 
   function sequenceLength() {
-    return state.fullRun ? flowEntries.length : state.clip.beats.length;
+    return state.fullRun ? flowEntries.length : localOrder().length;
   }
 
   function syncControls() {
@@ -1170,19 +1568,76 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       : state.ended ? (state.fullRun ? '重播全程' : '重播整段')
         : state.waitingForNext ? (hasNext ? '播放下一步' : '重播本步')
           : state.fullRun ? '继续连播' : '播放演示';
-    const notice = state.waitingForNext
-      ? hasNext ? '本步已播完。确认走位和口令后继续。' : '已播到最后一步。'
-      : '';
+    const notice = state.ended ? '已播到最后一步。'
+      : state.waitingForNext ? '本步已播完。确认走位和口令后继续。'
+        : state.playing && state.endHold !== null ? '本步已播完，3 秒后自动进入下一步。' : '';
     const status = $('playback-status');
     if (status.textContent !== notice) status.textContent = notice;
     status.hidden = !notice;
   }
 
+  function updateStepRail(drill) {
+    const rail = $('step-rail');
+    const plan = `${state.clip.scene}:${drill?.group ?? ''}`;
+    const order = localOrder();
+    if (rail.dataset.plan !== plan) {
+      rail.dataset.plan = plan;
+      rail.replaceChildren(...order.map((step, position) => {
+        const title = drill?.cues[position].title ?? state.clip.beats[step][0];
+        const control = button('', () => seekStep(step, true));
+        control.dataset.step = step;
+        const number = document.createElement('span');
+        number.textContent = String(position + 1).padStart(2, '0');
+        control.append(number, document.createTextNode(title));
+        return control;
+      }));
+    }
+    $('lesson-step-title').textContent = drill ? `${state.clip.phase} · ${drill.label}` : `${state.clip.phase} 步骤`;
+    $('lesson-step-total').textContent = `${order.length} 步`;
+    for (const el of rail.children) {
+      if (Number(el.dataset.step) === state.step) el.setAttribute('aria-current', 'step');
+      else el.removeAttribute('aria-current');
+    }
+  }
+
   function updateStep() {
-    const [head, action, note] = state.clip.beats[state.step];
+    let [head, action, note] = state.clip.beats[state.step];
+    const isP1 = state.clip.scene === 'p1carry';
+    const drill = drillFor(state.clip);
+    const cue = drill?.cues[localPosition()];
+    if (cue && isP1) {
+      head = cue.title;
+      action = cue.detail;
+      note = state.step === 1 ? '自己的图标位置仅作打蛋示意，不是固定站位。打破蛋壳后把蛋留给搬蛋组。'
+        : state.step === 7 ? '空手团员先入圈，四位背蛋手随后就位。全团留在圈内等溃烂爆发落地，之后才捡剩余四颗、躲波再分摊。'
+          : state.step === 4 ? '先全团接小怪 AOE，再接尾巴分摊。下方一分摊落地后，一组和原背蛋手回中场，二组进右上圈。编号见站位对照。'
+          : '编号见站位对照。补位和路线仅作演练示意，实战注意躲波并听团长口令。';
+    } else if (cue) {
+      head = cue.title;
+    } else if (isP1) {
+      if (state.step === 4) {
+        action = '焱喵带怪时，两组一起跟过去集合。第一只大怪的「溃烂爆发」落地前，全团都进小怪圈；落地后，再按分工处理实体尾巴。 ' + action;
+        note = '两坦也进小怪圈，主坦随后回原位，乌拉特克不动。一分摊落地后，原背蛋手和一组回中场，二组再进右上圈。路线仅作演练示意。';
+      } else if (state.step === 6) {
+        action = action.replace('不背蛋的六人', '不背蛋的团员');
+      } else if (state.step === 7) {
+        note = '地图编号对应下方名单。溃烂爆发落地前，包括两坦在内都留在蓝圈内；落地后再捡余下四颗蛋，躲波进各自的尾巴分摊圈。';
+      } else if (state.step >= 10 && personalTasks?.p1Formation().support.some(unit => unit.group === (state.step === 10 ? 'soak-1' : 'soak-2'))) {
+        const group = state.step === 10 ? '分摊 1 组' : '分摊 2 组';
+        note += ` ${group}不背蛋，按编号在本圈补位；两坦继续原分工，不看编号走位。补位和进场路线为示意。`;
+      }
+    }
     $('step-head').textContent = head;
     $('mobile-cue').textContent = head;
-    const useRoster = state.clip.scene === 'p1carry' && personalTasks;
+    const useRoster = isP1 && personalTasks;
+    const focused = useRoster && personalTasks.selection();
+    const focusStatus = $('p1-map-focus');
+    focusStatus.hidden = !focused;
+    if (focused) {
+      const onMap = mapDrawers.p1carry.hasActor(state.step, focused.id, personalTasks.p1Formation());
+      focusStatus.querySelector('strong').textContent = focused.name;
+      focusStatus.querySelector('.p1-focus-note').textContent = onMap ? '仅高亮此角色' : '本步无固定站位';
+    }
     $('step-action').textContent = useRoster ? personalTasks.labelNames(action) : action;
     $('step-note').textContent = useRoster ? personalTasks.labelNames(note) : note;
     if (state.clip.scene === 'p1carry') {
@@ -1192,7 +1647,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     if (state.clip.scene === 'lanes') {
       $('map-mode').textContent = ['东西两路', '通道 1', '通道 2', '本侧坩埚', '南北蛋位', '本侧坩埚', '回主平台'][state.step];
     }
-    $('step-counter').textContent = `${String(localPosition() + 1).padStart(2, '0')} / ${String(state.clip.beats.length).padStart(2, '0')}`;
+    $('step-counter').textContent = `${String(localPosition() + 1).padStart(2, '0')} / ${String(localOrder().length).padStart(2, '0')}`;
     canvas.setAttribute('aria-label', `${state.clip.phase} ${state.clip.title}：${head}`);
     const relay = $('relay-table');
     const groups = state.clip.relay_groups?.[state.step];
@@ -1216,10 +1671,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       row.append(group, route);
       relay.append(row);
     });
-    for (const el of $('step-rail').children) {
-      if (Number(el.dataset.step) === state.step) el.setAttribute('aria-current', 'step');
-      else el.removeAttribute('aria-current');
-    }
+    updateStepRail(drill);
     personalTasks?.setTrainingStep(state.clip.scene, state.step + 1);
     flowView.sync(state.clip, state.step, state.fullRun);
     flowView.showEvidence(state.clip, state.step);
@@ -1234,6 +1686,11 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   }
 
   function currentMotion() {
+    if (state.clip.scene === 'p1carry') {
+      const { openingMotion, secondMotion } = mapDrawers.p1carry;
+      if (state.step === 4) return openingMotion;
+      if (state.step === 7) return isPersonalCircle() ? trainingFlow.mergedP1Circle(state.clip, 0, secondMotion).duration : secondMotion;
+    }
     return state.clip.step_motion_ms?.[state.step] ?? state.clip.motion_ms;
   }
 
@@ -1247,14 +1704,14 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   }
 
   function pausedFrame() {
-    if (state.waitingForNext || state.ended) finalFrame();
+    if (state.endHold !== null || state.waitingForNext || state.ended) finalFrame();
     else if (state.time > 0) timedFrame();
     else still();
   }
 
   function startPlayback() {
     state.resumeWhenVisible = false;
-    state.runOnLoad = false;
+    state.playOnLoad = false;
     state.playing = true;
     syncControls();
     state.handle = requestAnimationFrame(tick);
@@ -1262,7 +1719,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
 
   function showSelectedStep() {
     if (!state.image || view !== 'map') return;
-    if (state.runOnLoad) {
+    if (state.playOnLoad) {
       timedFrame();
       if (!workspaceActive || document.hidden) {
         state.resumeWhenVisible = true;
@@ -1270,107 +1727,76 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       } else startPlayback();
       return;
     }
-    if (state.singleStep && (!reduced.matches || state.pauseEachStep)) {
-      if (reduced.matches) finalFrame();
-      else draw(state.step * state.clip.frames, 0);
-      if (!workspaceActive || document.hidden) {
-        state.resumeWhenVisible = true;
-        syncControls();
-      } else {
-        startPlayback();
-      }
-    } else {
-      state.singleStep = false;
-      still();
-      syncControls();
-    }
+    still();
+    syncControls();
   }
 
   function publishStepLink(notifyWorkspace = true, force = false) {
     if (view !== 'map' || (!force && !inWorkspace && !state.fullRun)) return;
     const hash = `#${state.clip.scene}${state.step ? `/${state.step + 1}` : ''}`;
-    if (location.hash === hash) return;
-    history.replaceState(null, '', hash);
+    if (location.hash !== hash) history.replaceState(null, '', hash);
+    else if (!force) return;
     if (inWorkspace && notifyWorkspace) window.parent.postMessage({ source: workspaceSource, type: 'lesson', hash }, location.origin);
   }
 
-  function seekStep(index, autoplay = false, notifyWorkspace = true, { run = false, elapsed = 0 } = {}) {
+  function seekStep(index, autoplay = false, notifyWorkspace = true) {
     if (index < 0 || index >= state.clip.beats.length) return;
+    const step = trainingFlow.stepInOrder(localOrder(), index);
+    const redirected = step !== index;
     stop();
-    state.step = index;
-    if (state.clip.scene === 'relay') state.relayVariant = index;
-    state.time = elapsed;
+    state.step = step;
+    if (state.clip.scene === 'relay') state.relayVariant = step;
+    state.time = 0;
+    state.endHold = null;
     state.ended = false;
     state.waitingForNext = false;
     state.resumeWhenVisible = false;
-    state.runOnLoad = run;
-    state.singleStep = !run && autoplay && (currentMotion() > 0 || state.pauseEachStep);
+    state.playOnLoad = autoplay;
     updateStep();
     showSelectedStep();
-    publishStepLink(notifyWorkspace);
+    publishStepLink(notifyWorkspace || redirected, redirected);
   }
 
   function flowIndex() {
     return flowEntries.findIndex(item => item.clip === state.clip && (item.step === state.step || item.clip.scene === 'relay'));
   }
 
-  function goToFlowStep(index, run = false, elapsed = 0) {
+  function goToFlowStep(index, autoplay = false) {
     const item = flowEntries[index];
     if (!item) return;
     const { clip } = item;
     const step = clip.scene === 'relay' ? state.relayVariant : item.step;
-    if (clip === state.clip) seekStep(step, false, true, { run, elapsed });
-    else {
-      if (state.filter !== '全部' && state.filter !== clip.phase) {
-        state.filter = '全部';
-        syncFilter();
-      }
-      choose(clip, { step, run, elapsed });
-    }
+    if (clip === state.clip) seekStep(step, autoplay);
+    else choose(clip, { step, autoplay });
   }
 
   function tick(now) {
     if (!state.playing || !state.image) return;
     const delta = state.previous === null ? 0 : Math.max(0, now - state.previous);
     state.previous = now;
-    state.time += delta * state.speed;
-    let motion = currentMotion();
-    const teachingEnd = lead + (state.pauseEachStep && reduced.matches ? 0 : motion);
-    if ((state.singleStep || state.pauseEachStep) && state.time >= teachingEnd) {
-      finalFrame();
-      state.singleStep = false;
-      state.time = 0;
-      state.waitingForNext = state.pauseEachStep;
-      state.ended = state.waitingForNext && positionInSequence() === sequenceLength() - 1;
-      stop();
-      return;
-    }
-    while (state.time >= lead + motion + hold) {
-      if (state.fullRun) {
-        const next = flowIndex() + 1;
-        if (next < flowEntries.length) {
-          goToFlowStep(next, true, state.time - lead - motion - hold);
-          return;
-        }
-      }
-      const nextLocal = localPosition() + 1;
-      if (state.fullRun || nextLocal === state.clip.beats.length) {
-        finalFrame();
-        state.ended = true;
+    const motion = currentMotion();
+    const wasHolding = state.endHold !== null;
+    const stage = trainingFlow.advanceStepClock(state, delta, lead + (reduced.matches ? 0 : motion));
+    if (stage === 'motion') {
+      timedFrame(motion);
+    } else {
+      if (!wasHolding) finalFrame();
+      if (positionInSequence() === sequenceLength() - 1 || state.pauseEachStep) {
+        state.ended = positionInSequence() === sequenceLength() - 1;
+        state.waitingForNext = !state.ended;
         stop();
         return;
       }
-      state.time -= lead + motion + hold;
-      state.step = stepAt(nextLocal);
-      updateStep();
-      publishStepLink();
-      motion = currentMotion();
+      if (stage === 'next') {
+        moveStep(1, true);
+        return;
+      }
+      if (!wasHolding) syncControls();
     }
-    timedFrame(motion);
     state.handle = requestAnimationFrame(tick);
   }
 
-  function moveStep(offset, play = state.playing || state.runOnLoad || state.pauseEachStep) {
+  function moveStep(offset, play = state.playing || state.playOnLoad || state.resumeWhenVisible || state.pauseEachStep) {
     const position = positionInSequence() + offset;
     if (position < 0 || position >= sequenceLength()) return;
     if (state.fullRun) goToFlowStep(position, play);
@@ -1387,7 +1813,10 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       goToFlowStep(0, true);
       return;
     }
-    if (state.ended) seekStep(stepAt(0));
+    if (state.ended) {
+      seekStep(stepAt(0), true);
+      return;
+    }
     else if (state.waitingForNext) {
       if (positionInSequence() < sequenceLength() - 1) moveStep(1, true);
       else seekStep(state.step, true);
@@ -1396,15 +1825,17 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     startPlayback();
   }
 
-  function list() {
+  function renderLessonList(section) {
     const pane = $('lesson-list');
-    const results = library.filter((clip) => state.filter === '全部' || clip.phase === state.filter);
-    $('lesson-count').textContent = `${results.length} 项`;
+    const count = $('lesson-count');
+    const results = trainingFlow.sectionTasks(library, section);
+    pane.dataset.section = section;
+    pane.hidden = count.hidden = section === 'P2';
+    count.textContent = `${results.length} 项`;
     pane.replaceChildren();
     for (const clip of results) {
       const control = button('', () => choose(clip, { writeHash: true, autoplay: true }), 'lesson-button');
       control.dataset.scene = clip.scene;
-      control.setAttribute('aria-current', String(state.clip === clip));
       const icon = document.createElement('img');
       icon.src = art[clip.icon];
       icon.alt = '';
@@ -1414,16 +1845,18 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       const title = document.createElement('strong');
       title.textContent = clip.title;
       const meta = document.createElement('small');
-      meta.textContent = `${clip.phase} · ${clip.roles}`;
+      const phaseLabel = clip.phase === 'P2.5' ? 'P2.5 过场' : clip.phase;
+      meta.textContent = `${phaseLabel} · ${clip.roles}`;
       content.append(title, meta);
       control.append(icon, content);
       pane.append(control);
     }
   }
 
-  function choose(clip, { writeHash = false, autoplay = false, step = clip.step_order?.[0] ?? 0, notifyWorkspace = true, run = false, elapsed = 0 } = {}) {
+  function choose(clip, { writeHash = false, autoplay = false, step = clip.step_order?.[0] ?? 0, notifyWorkspace = true } = {}) {
     stop();
     state.clip = clip;
+    syncLessonNavigation();
     state.image = null;
     state.texture = null;
     state.backdrops.clear();
@@ -1445,34 +1878,15 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     $('map-phase').textContent = clip.phase;
     $('map-mode').textContent = painter?.mode ?? (painter?.ownsBackdrop && clip.phase === 'P2' ? '东西走廊' : mode);
     const showsEggPositions = Boolean(painter?.showsEggPositions);
+    $('p2-egg-overview-map').hidden = clip.scene !== 'lanes';
     $('map-egg-legend').hidden = !showsEggPositions;
     $('map-caption').textContent = painter?.caption ?? (isCarry ? '复盘场地底图 · 站位按团内战术 · 路线为教学示意'
       : showsEggPositions ? '示例第 4 把蛋位 · 跑线示意 · 蛋号按团内分工'
       : painter?.ownsBackdrop ? '复盘场地底图 · 北向上 · 路线是教学示意'
       : clip.texture === 'arena' ? '真实场地底图 · 路线是教学示意' : '场地局部参考 · 路线是教学示意');
     $('carry-download').hidden = !isCarry;
-    const rail = $('step-rail');
-    const p1Nav = $('p1-step-nav');
-    p1Nav.hidden = !isCarry;
-    if (isCarry) {
-      $('p1-step-total').textContent = `${clip.beats.length} 步`;
-      p1Nav.append(rail);
-    } else {
-      $('step-content').after(rail);
-    }
-    const order = clip.step_order ?? clip.beats.map((_, index) => index);
-    rail.replaceChildren(...order.map((index, position) => {
-      const [title] = clip.beats[index];
-      const control = button('', () => seekStep(index, true));
-      control.dataset.step = index;
-      const n = document.createElement('span');
-      n.textContent = String(position + 1).padStart(2, '0');
-      control.append(n, document.createTextNode(title));
-      return control;
-    }));
     $('map-notice').hidden = true;
-    seekStep(step >= 0 && step < clip.beats.length ? step : order[0], autoplay, notifyWorkspace, { run, elapsed });
-    for (const control of $('lesson-list').children) control.setAttribute('aria-current', String(control.dataset.scene === clip.scene));
+    seekStep(step >= 0 && step < clip.beats.length ? step : localOrder()[0], autoplay, notifyWorkspace);
     const key = ++state.request;
     const sceneArt = painter ? Promise.all(painter.images.map((id) => loadImage(art[id]).then((im) => [id, im]))).then(Object.fromEntries) : loadImage(clip.file);
     const backdropArt = isCarry && location.protocol !== 'file:' ? 'replay-arena' : clip.texture;
@@ -1484,7 +1898,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       showSelectedStep();
     }).catch(() => {
       if (state.request !== key) return;
-      state.runOnLoad = false;
+      state.playOnLoad = false;
       $('map-notice').textContent = '画面未载入。仍可阅读步骤和岗位说明。';
       $('map-notice').hidden = false;
     });
@@ -1492,17 +1906,20 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     if (!inWorkspace && writeHash && location.hash !== selectedHash) history.replaceState(null, '', selectedHash);
   }
 
-  function syncFilter() {
-    [...$('filters').children].forEach((el) => el.setAttribute('aria-pressed', String(el.textContent === state.filter)));
-    list();
+  function syncLessonNavigation() {
+    const section = trainingFlow.taskSection(state.clip.phase);
+    const pane = $('lesson-list');
+    if (pane.dataset.section !== section) {
+      for (const control of $('filters').children) control.setAttribute('aria-pressed', String(control.textContent === section));
+      renderLessonList(section);
+    }
+    for (const control of pane.children) control.setAttribute('aria-current', String(control.dataset.scene === state.clip.scene));
   }
 
-  function filter(phase) {
-    state.filter = phase;
-    syncFilter();
-    if (phase !== '全部' && state.clip.phase !== phase) {
-      choose(library.find((clip) => clip.phase === phase), { writeHash: true, autoplay: true });
-    }
+  function selectLessonSection(section) {
+    if (trainingFlow.taskSection(state.clip.phase) === section) return;
+    const [first] = trainingFlow.sectionTasks(library, section);
+    if (first) choose(first, { writeHash: true, autoplay: true });
   }
 
   $('prev').addEventListener('click', () => moveStep(-1));
@@ -1537,22 +1954,17 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   function syncVisibility() {
     const visible = view === 'map' && workspaceActive && !document.hidden;
     if (!visible && state.playing) {
-      state.resumeWhenVisible = state.singleStep || state.fullRun;
+      state.resumeWhenVisible = true;
       stop();
     } else if (visible && state.resumeWhenVisible && state.image) {
-      if (reduced.matches && !state.fullRun && !state.pauseEachStep) {
-        state.resumeWhenVisible = false;
-        showSelectedStep();
-      } else {
-        startPlayback();
-      }
+      startPlayback();
     }
   }
   document.addEventListener('visibilitychange', syncVisibility);
   $('boss-portrait').src = art.boss;
   document.querySelector('.masthead').style.setProperty('--banner', `url("${art.banner}")`);
   document.querySelector('.map-shell').style.setProperty('--arena-surround', `url("${art['arena-surround']}")`);
-  $('filters').append(...phases.map((phase) => button(phase, () => filter(phase))));
+  $('filters').append(...trainingFlow.taskSections.map(section => button(section, () => selectLessonSection(section))));
   function readStepLink(hash = location.hash) {
     const [scene, number] = hash.slice(1).split('/');
     const clip = library.find((item) => item.scene === scene);
@@ -1563,8 +1975,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
 
   function showCoach(stage = 'prep', focus = false, notifyWorkspace = true) {
     view = 'coach';
-    state.singleStep = false;
-    state.runOnLoad = false;
+    state.playOnLoad = false;
     state.resumeWhenVisible = false;
     stop();
     $('training').dataset.trainingMode = 'coach';
@@ -1585,7 +1996,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   function resumeMap() {
     if (view === 'map') return;
     showMap();
-    if (state.request === 0) choose(library[0], { writeHash: true });
+    if (state.request === 0) choose(library[0], { writeHash: true, autoplay: true });
     else if (state.image) pausedFrame();
     publishStepLink(true, true);
     syncControls();
@@ -1597,10 +2008,7 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     showMap();
     if (clip === state.clip && state.request) {
       if (notifyWorkspace || wasCoach || step !== state.step) seekStep(step, true, notifyWorkspace);
-    } else {
-      filter('全部');
-      choose(clip, { autoplay: true, step, notifyWorkspace });
-    }
+    } else choose(clip, { autoplay: true, step, notifyWorkspace });
   }
 
   function openHash(hash, notifyWorkspace = true) {
@@ -1616,16 +2024,16 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
     const target = library.find(clip => clip.scene === scene);
     if (!target || !target.beats[step - 1]) return;
     showMap();
-    if (state.filter !== '全部' && state.filter !== target.phase) filter('全部');
     if (guided) {
       state.speed = 0.5;
       state.pauseEachStep = true;
       $('playback-speed').value = String(state.speed);
       $('pause-each-step').checked = true;
       $('back-to-coach').hidden = false;
-      state.fullRun = flowEntries.some(item => item.clip === target && (item.step === step - 1 || target.scene === 'relay'));
+      const targetStep = trainingFlow.stepInOrder(localOrder(target), step - 1);
+      state.fullRun = flowEntries.some(item => item.clip === target && (item.step === targetStep || target.scene === 'relay'));
     }
-    choose(target, { writeHash: true, autoplay: true, step: step - 1, run: guided });
+    choose(target, { writeHash: true, autoplay: true, step: step - 1 });
     $('lesson-title').focus({ preventScroll: true });
     $(guided ? 'playback-options' : 'battle-map').scrollIntoView({
       behavior: reduced.matches ? 'auto' : 'smooth', block: 'nearest'
@@ -1645,10 +2053,31 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
   const { scene, clip, step } = readStepLink();
   personalTasks = window.M8PersonalTasks?.mount(window.M8_LIBRARY, {
     phase: clip?.phase ?? 'P1',
+    async paintEggOverview(canvas, groups) {
+      const { width, height, images, paint } = window.M8_P2_EGG_OVERVIEW;
+      const textures = Object.fromEntries(await Promise.all(images.map(async id => [id, await loadImage(art[id])])));
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const overview = canvas.getContext('2d', { alpha: false });
+      overview.scale(2, 2);
+      paint(overview, textures, groups);
+    },
     redraw: () => {
-      if (state.clip.scene !== 'p1carry' && state.clip.phase !== 'P2') return;
+      const wasMerged = isPersonalCircle();
+      const { p1Changed, p2Changed } = syncPersonalDrills();
+      const isP1 = state.clip.scene === 'p1carry';
       state.frame = -1;
-      if (state.clip.scene === 'p1carry') updateStep();
+      if (isP1 && p1Changed || state.clip.scene === 'lanes' && p2Changed) {
+        const next = trainingFlow.stepInOrder(localOrder(), state.step);
+        if (next !== state.step || Boolean(wasMerged) !== Boolean(isPersonalCircle())) {
+          const playing = state.playing || state.playOnLoad || state.resumeWhenVisible;
+          seekStep(next, playing);
+          return;
+        }
+        if (positionInSequence() < sequenceLength() - 1) state.ended = false;
+      }
+      if (p1Changed || p2Changed || isP1) updateStep();
+      if (!isP1 && state.clip.phase !== 'P2') return;
       if (!state.playing && state.image) pausedFrame();
     },
     open: openDrill
@@ -1661,7 +2090,8 @@ window.M8_LIBRARY = {"source_video": "https://www.bilibili.com/video/BV1mGW16NEi
       openDrill(scene, step, true);
     }
   });
-  filter('全部');
+  syncPersonalDrills();
+  syncLessonNavigation();
   $('lesson-title').tabIndex = -1;
   if (!scene || coachRoute.test(location.hash)) openHash(location.hash || '#coach/prep');
   else choose(clip ?? library[0], {

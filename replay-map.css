@@ -101,7 +101,6 @@ body {
 .task-line { background: var(--replay-accent); }
 #step-action { color: var(--replay-ink); }
 .step-note { color: var(--replay-muted); }
-.step-rail { border-color: var(--replay-line); }
 .step-rail button span { color: var(--replay-accent); }
 .source { border-color: var(--replay-line); }
 
@@ -132,9 +131,9 @@ html[data-workspace-view="training"] :is(.skip:focus, button:focus-visible, a:fo
 }
 
 html[data-workspace-view="training"] :is(.lesson-button img, #lesson-icon) { border-color: #425875; }
-html[data-workspace-view="training"] .p1-step-nav { background: #151c29; border-color: var(--replay-line); }
-html[data-workspace-view="training"] .p1-step-bar { background: var(--replay-raised); border-color: var(--replay-line); }
-html[data-workspace-view="training"] .p1-step-bar h3 { color: var(--replay-ink); }
+html[data-workspace-view="training"] .lesson-step-nav { background: #151c29; border-color: var(--replay-line); }
+html[data-workspace-view="training"] .lesson-step-bar { background: var(--replay-raised); border-color: var(--replay-line); }
+html[data-workspace-view="training"] .lesson-step-bar h3 { color: var(--replay-ink); }
 html[data-workspace-view="training"] .step-note { border-color: var(--replay-line); }
 html[data-workspace-view="training"] .source a { color: var(--replay-accent); }
 html[data-workspace-view="training"] .mobile-cue {

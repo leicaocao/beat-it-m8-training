@@ -57,6 +57,8 @@
   const southToCauldron = [[8500, 149500], [10350, 152700], [10900, 154450]];
   const heartPosition = [-3967, 155273];
   const clamp = value => Math.max(0, Math.min(1, value));
+  const distanceBetween = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
   function project(room, [distance, y]) {
     return [width / 2 + room.sign * (distance - innerEdge + gap / 2) * scale, height / 2 + (centerY - y) * scale];
@@ -118,20 +120,55 @@
     }
   }
 
-  function traveledPath(points, progress) {
-    const lengths = points.slice(1).map(([x, y], index) => Math.hypot(x - points[index][0], y - points[index][1]));
-    let remaining = clamp(progress) * lengths.reduce((sum, length) => sum + length, 0);
+  function preparePath(waypoints) {
+    const points = [waypoints[0]];
+    for (let index = 1; index < waypoints.length - 1; index++) {
+      const [before, corner, after] = waypoints.slice(index - 1, index + 2);
+      const incoming = distanceBetween(corner, before);
+      const outgoing = distanceBetween(corner, after);
+      const trim = Math.min(9, .28 * incoming, .28 * outgoing);
+      if (!trim) continue;
+      const enter = mix(corner, before, trim / incoming);
+      const exit = mix(corner, after, trim / outgoing);
+      points.push(enter);
+      for (let sample = 1; sample <= 6; sample++) {
+        const t = sample / 6;
+        points.push(mix(mix(enter, corner, t), mix(corner, exit, t), t));
+      }
+    }
+    if (waypoints.length > 1) points.push(waypoints.at(-1));
+    const lengths = points.slice(1).map((point, index) => distanceBetween(points[index], point));
+    return { points, lengths, total: lengths.reduce((sum, length) => sum + length, 0) };
+  }
+
+  const roomRoutes = new Map(rooms.map(room => [room, new Map()]));
+  function roomPath(room, waypoints) {
+    const paths = roomRoutes.get(room);
+    const key = waypoints.join(';');
+    if (!paths.has(key)) paths.set(key, preparePath(waypoints.map(point => worldPoint(room, point))));
+    return paths.get(key);
+  }
+
+  function traveledPath({ points, lengths, total }, progress) {
+    const t = clamp(progress);
+    if (t === 0) return [points[0]];
+    if (t === 1) return points;
+    let remaining = t * t * (3 - 2 * t) * total;
     for (let index = 0; index < lengths.length; index++) {
       const length = lengths[index];
       if (length > 0 && remaining <= length) {
-        const start = points[index];
-        const end = points[index + 1];
-        const current = start.map((value, axis) => value + (end[axis] - value) * remaining / length);
+        const current = mix(points[index], points[index + 1], remaining / length);
         return [...points.slice(0, index + 1), current];
       }
       remaining -= length;
     }
     return points;
+  }
+
+  function drawRoomArt(ctx, room, images, x, y, w, h) {
+    const image = images['p2-' + room.side];
+    const unit = image.naturalWidth / artWidth;
+    ctx.drawImage(image, room.cropX * unit, 0, roomWidth * unit, image.naturalHeight, x, y, w, h);
   }
 
   function paintBackdrop(ctx, _step, images) {
@@ -142,9 +179,7 @@
       const [x, y] = project(room, [outer, centerY + roomHeight / 2]);
       const w = roomWidth * scale;
       const h = roomHeight * scale;
-      const image = images['p2-' + room.side];
-      const unit = image.naturalWidth / artWidth;
-      ctx.drawImage(image, room.cropX * unit, 0, roomWidth * unit, image.naturalHeight, x, y, w, h);
+      drawRoomArt(ctx, room, images, x, y, w, h);
       ctx.fillStyle = '#0f182c38';
       ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = '#526783';
@@ -166,9 +201,9 @@
   }
 
   function paintRoute(ctx, room, images, points, progress, { selection, kind, name, carrying } = {}) {
-    const route = points.map(point => worldPoint(room, point));
+    const route = roomPath(room, points);
     const visited = traveledPath(route, progress);
-    trail(ctx, route, {
+    trail(ctx, route.points, {
       color: kind === 'large' ? purple : room.color,
       alpha: selection ? 1 : .75,
       weight: selection ? 2.4 : 1.6,
@@ -230,14 +265,14 @@
       ctx.save();
       if (selection?.side && !ownSide) ctx.globalAlpha *= .48;
       if (step === 0) {
-        const route = entry.map(point => project(room, point));
+        const route = roomPath(room, entry);
         const visited = traveledPath(route, progress);
-        const [sx, sy] = route[0];
-        const [tx, ty] = route[2];
-        const [ex, ey] = route.at(-1);
-        trail(ctx, route, { color: room.color, dashed: true, arrow: true, alpha: .72 });
+        const [sx, sy] = route.points[0];
+        const [tx, ty] = project(room, entry[2]);
+        const [ex, ey] = route.points.at(-1);
+        trail(ctx, route.points, { color: room.color, dashed: true, arrow: true, alpha: .72 });
         trail(ctx, visited, { color: playerTrail, weight: 2.4, alpha: .86 });
-        zone(ctx, route[0], 9, { color: room.color, fill: '#142338eb', weight: 1.7 });
+        zone(ctx, route.points[0], 9, { color: room.color, fill: '#142338eb', weight: 1.7 });
         label(ctx, '楼梯', [sx, sy + 19], { color: room.color, boxed: true });
         label(ctx, room.turn, [tx - room.sign * 35, ty + 17], { color: room.color, boxed: true });
         label(ctx, '进通道', [ex + room.sign * 34, ey + 19], { color: room.color, boxed: true });
@@ -269,6 +304,14 @@
   const fangsSafe = [[9460, 160680], [9380, 160140], [10260, 159900]];
   const tankPath = [[9460, 160680], [8750, 161430], [7870, 162160], [8880, 161940]];
   const dome = [10300, 158500];
+  const fangRoutes = new Map(rooms.map(room => {
+    const shield = project(room, dome);
+    const tank = preparePath([project(room, fangsStart[0])]);
+    const hold = fangsStart.slice(1).map((point, i) => preparePath([project(room, point), project(room, fangsSafe[i + 1])]));
+    const enter = fangsSafe.slice(1).map((point, i) =>
+      preparePath([project(room, point), [shield[0] - room.sign * (i - .5) * 13, shield[1]]]));
+    return [room, [[roomPath(room, tankPath), ...hold], [tank, ...hold], [tank, ...enter]]];
+  }));
 
   function paintPoison(ctx, [x, y], tilt, progress) {
     ctx.save();
@@ -302,13 +345,7 @@
       const shield = project(room, dome);
       const dodging = step === 1 ? progress : step === 2 ? 1 : 0;
       const moveIn = step === 2 ? progress : 0;
-      const paths = fangsStart.map((point, index) => {
-        const initial = project(room, point);
-        if (index === 0) return step === 0 ? tankPath.map(spot => project(room, spot)) : [initial];
-        const safe = project(room, fangsSafe[index]);
-        const slot = [shield[0] - room.sign * (index - 1.5) * 13, shield[1]];
-        return step === 2 ? [safe, slot] : [initial, safe];
-      });
+      const paths = fangRoutes.get(room)[step];
       const traveled = paths.map((path, index) => traveledPath(path, index === 0 ? progress : step === 2 ? moveIn : dodging));
       const positions = traveled.map(path => path.at(-1));
       if (step === 1) {
@@ -326,7 +363,7 @@
         label(ctx, 'DK 罩', [shield[0], shield[1] + 35], { color: '#a0edba', size: 11, boxed: true });
       }
       if (step === 0) {
-        trail(ctx, paths[0], { color: room.color, dashed: true, arrow: true, alpha: .68 });
+        trail(ctx, paths[0].points, { color: room.color, dashed: true, arrow: true, alpha: .68 });
       }
       traveled.forEach(path => trail(ctx, path, { color: playerTrail, alpha: .72, weight: 1.8 }));
       const linked = moveIn < .9;
@@ -460,8 +497,210 @@
     }
   }
 
+  const overviewWidth = 1200;
+  const overviewHeight = 809;
+  const northLabelSides = {
+    west: { 3: 'left', 5: 'right' },
+    east: { 2: 'left', 3: 'right', 4: 'above', 5: 'left-level', 6: 'above', 7: 'right' }
+  };
+
+  function overviewGroups(members) {
+    const roster = Array.from(members);
+    return rooms.map(room => {
+      const spots = eggs[room.side];
+      const row = (field, key, label, caption, spot, kind = 'small') => {
+        const assigned = roster.filter(unit => unit.side === room.side && unit[field] === key);
+        return {
+          label, caption, kind, point: worldPoint(room, spot),
+          names: assigned.map(unit => unit.name),
+          nameColor: assigned.length === 1 ? replay.colors?.[assigned[0].classKey] : undefined
+        };
+      };
+      return { room, sections: [
+        { title: '通道 1 · 首批小蛋', rows: spots.northSmall.map((spot, i) => ({
+          ...row('upper', String(i + 1), `${i + 1} 号小蛋`, `${String(i + 1).padStart(2, '0')} 号`, spot),
+          labelSide: northLabelSides[room.side][i + 1]
+        })) },
+        { title: '通道 2 · 后半小蛋', rows: [
+          row('lower', 'wall', '1 号墙边小蛋', '01 墙边', spots.wallSmall),
+          row('lower', 'water', '2 号水边小蛋', '02 水边', spots.waterSmall)
+        ] },
+        { title: '大蛋 · 同侧一起交', rows: [
+          row('upper', 'large', '通道 1 远端大蛋', '远端大蛋 · 后拿', spots.large[0], 'large'),
+          row('lower', 'large', '通道 2 近端大蛋', '03 近端', spots.large[1], 'large')
+        ] }
+      ] };
+    });
+  }
+
+  function overviewText(ctx, text, x, y, { size = 14, color = '#edf4ff', weight = 650,
+    align = 'left', maxWidth = overviewWidth } = {}) {
+    ctx.fillStyle = color;
+    ctx.font = `${weight} ${size}px "Segoe UI", "Microsoft YaHei", sans-serif`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y, maxWidth);
+  }
+
+  function overviewName(names) {
+    return !names.length ? '待分配' : names.length > 1 ? '冲突：' + names.join('、') : names[0];
+  }
+
+  const overviewPanelWidth = 565;
+  const overviewLabelHeight = 40;
+
+  function overviewLayout({ room, sections }) {
+    const x = room.side === 'west' ? 24 : 611;
+    const roomStart = project(room, [room.sign < 0 ? innerEdge + roomWidth : innerEdge, centerY + roomHeight / 2]);
+    const [north, south, large] = sections;
+    const panels = [
+      overviewCrop(x, 88, 408, roomStart, 3.55, '通道 1', [...north.rows, large.rows[0]]),
+      overviewCrop(x, 508, 263, roomStart, 3.65, '通道 2', [...south.rows, large.rows[1]])
+    ];
+    return { panels, markers: panels.flatMap(panel => panel.markers) };
+  }
+
+  function overviewCrop(x, y, h, roomStart, targetZoom, title, rows) {
+    const top = y + 42;
+    const bottom = y + h;
+    const xs = rows.map(row => row.point[0]);
+    const ys = rows.map(row => row.point[1]);
+    const xmin = Math.min(...xs), xmax = Math.max(...xs), ymin = Math.min(...ys), ymax = Math.max(...ys);
+    const zoom = Math.min(targetZoom, (overviewPanelWidth - 95) / (xmax - xmin), (bottom - top - 93) / (ymax - ymin));
+    const mapWidth = roomWidth * scale * zoom;
+    const mapHeight = roomHeight * scale * zoom;
+    const centeredX = x + overviewPanelWidth / 2 - ((xmin + xmax) / 2 - roomStart[0]) * zoom;
+    const mapX = Math.max(x + overviewPanelWidth - mapWidth, Math.min(x, centeredX));
+    const mapY = top + 26 - (ymin - roomStart[1]) * zoom;
+    const markers = rows.map(row => ({
+      ...row,
+      icon: [mapX + (row.point[0] - roomStart[0]) * zoom, mapY + (row.point[1] - roomStart[1]) * zoom]
+    }));
+    const icons = markers.map(marker => {
+      const nearest = Math.min(...markers.filter(other => other !== marker).map(other => distanceBetween(marker.icon, other.icon)));
+      return { ...marker, radius: Math.min(marker.kind === 'large' ? 17 : 13, nearest * .44) };
+    });
+    const occupied = icons.map(({ icon: [ix, iy], radius }) => ({
+      x: ix - radius - 2, y: iy - radius - 2, w: radius * 2 + 4, h: radius * 2 + 4
+    }));
+    const hits = (a, b) => a.x - 3 < b.x + b.w && b.x - 3 < a.x + a.w && a.y - 3 < b.y + b.h && b.y - 3 < a.y + a.h;
+    // Egg centers stay on the map. Only the captions can move to avoid covering other eggs or names.
+    const priority = marker => marker.kind === 'large' ? 2 : marker.labelSide ? 1 : 0;
+    const positioned = [...icons].sort((a, b) =>
+      priority(b) - priority(a) || b.icon[1] - a.icon[1]
+    ).map(marker => {
+      const [ix, iy] = marker.icon;
+      const w = Math.max(65, Math.min(175, Math.max(overviewName(marker.names).length * 16, marker.caption.length * 10) + 13));
+      const onRight = marker.labelSide === 'right';
+      const onLeft = marker.labelSide === 'left' || marker.labelSide === 'left-level';
+      const above = marker.labelSide === 'above';
+      const firstY = above ? iy - marker.radius - overviewLabelHeight - 4
+        : onRight || marker.labelSide === 'left-level' ? Math.max(top + 6, iy - overviewLabelHeight / 2)
+          : iy + marker.radius + 4;
+      let best;
+      for (let dy = 0; !best || dy <= best.cost; dy += 7) {
+        const labelY = firstY + (above ? -dy : dy);
+        if (labelY < top + 5 || labelY + overviewLabelHeight > bottom - 8) break;
+        for (let dx = -210; dx <= 210; dx += 10) {
+          const left = Math.max(x + 9, Math.min(x + overviewPanelWidth - w - 9, ix + dx - w / 2));
+          const rect = { x: left, y: labelY, w, h: overviewLabelHeight };
+          const offSide = onRight ? left < ix + marker.radius + 4
+            : onLeft && left + w > ix - marker.radius - 4;
+          const cost = Math.hypot(left + w / 2 - ix, dy) + dy * .15 + (offSide ? overviewPanelWidth : 0);
+          if ((!best || cost < best.cost) && !occupied.some(other => hits(rect, other))) best = { ...rect, cost };
+        }
+      }
+      const label = best ?? { x: ix - w / 2, y: iy + marker.radius + 4, w, h: overviewLabelHeight };
+      occupied.push(label);
+      return { ...marker, label };
+    });
+    return { title, x, y, h, top, bottom, mapX, mapY, mapWidth, mapHeight, zoom, markers: positioned };
+  }
+
+  function overviewMarkerLabel(ctx, { caption, kind, names, nameColor, label: { x, y, w, h } }) {
+    const tint = kind === 'large' ? purple : gold;
+    const centerX = x + w / 2;
+    ctx.fillStyle = kind === 'large' ? '#231e35f7' : '#101927fa';
+    ctx.strokeStyle = kind === 'large' ? '#826ca5' : '#485974';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 5);
+    ctx.fill();
+    ctx.stroke();
+    const center = { align: 'center', maxWidth: w - 11 };
+    overviewText(ctx, caption, centerX, y + 10, { ...center, color: tint, size: 12 });
+    overviewText(ctx, overviewName(names), centerX, y + 27, {
+      ...center, size: 17, weight: 780, color: names.length === 1 ? nameColor ?? '#edf4ff' : '#ffb697'
+    });
+  }
+
+  function paintOverviewCrop(ctx, images, room, panel) {
+    const { x, y, h, top, mapX, mapY, mapWidth, mapHeight, markers, title } = panel;
+    const panelWidth = overviewPanelWidth;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, panelWidth, h, 11);
+    ctx.clip();
+    ctx.fillStyle = '#121d2d';
+    ctx.fillRect(x, y, panelWidth, h);
+    drawRoomArt(ctx, room, images, mapX, mapY, mapWidth, mapHeight);
+    ctx.fillStyle = '#0b14252e';
+    ctx.fillRect(x, top, panelWidth, h - 42);
+    ctx.fillStyle = '#101927';
+    ctx.fillRect(x, y, panelWidth, 42);
+    ctx.fillStyle = room.color;
+    ctx.fillRect(x, y, panelWidth, 3);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.roundRect(x + .5, y + .5, panelWidth - 1, h - 1, 11);
+    ctx.strokeStyle = '#3a4b63';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    overviewText(ctx, `${room.label}  /  ${title}`, x + 14, y + 23, { size: 18, color: room.color, weight: 800 });
+    overviewText(ctx, `${markers.length} 颗`, x + panelWidth - 14, y + 23, { color: '#9fb4d0', align: 'right' });
+    for (const { icon, radius, label, kind, labelSide } of markers) {
+      const [ix, iy] = icon;
+      const anchorX = Math.max(label.x + 5, Math.min(label.x + label.w - 5, ix));
+      let line = [[ix, iy + radius], [anchorX, label.y]];
+      if (labelSide === 'right' && label.x > ix + radius) {
+        line = [[ix + radius, iy], [label.x, label.y + label.h / 2]];
+      } else if (labelSide === 'left-level' && label.x + label.w < ix - radius) {
+        line = [[ix - radius, iy], [label.x + label.w, label.y + label.h / 2]];
+      } else if (labelSide === 'above' && label.y + label.h < iy - radius) {
+        line = [[ix, iy - radius], [anchorX, label.y + label.h]];
+      }
+      trail(ctx, line, {
+        color: kind === 'large' ? purple : gold, alpha: .68, weight: 1.2
+      });
+    }
+    const image = images['replay-egg'];
+    for (const marker of markers) overviewMarkerLabel(ctx, marker);
+    for (const { icon, radius, kind } of markers) egg(ctx, image, icon, { kind, radius });
+  }
+
+  function paintOverview(ctx, images, groups) {
+    ctx.fillStyle = '#0d1421';
+    ctx.fillRect(0, 0, overviewWidth, overviewHeight);
+    ctx.fillStyle = '#e3bd70';
+    ctx.fillRect(24, 20, 4, 29);
+    overviewText(ctx, 'M8 乌拉特克  /  P2 背蛋总览', 37, 34, { size: 27, weight: 800 });
+    overviewText(ctx, '先交通道 1 的小蛋  →  换通道后折返拿远端大蛋  →  同侧两颗大蛋一起交', 22, 58, {
+      color: '#acc3e7', size: 14
+    });
+    for (const group of groups) {
+      for (const panel of overviewLayout(group).panels) paintOverviewCrop(ctx, images, group.room, panel);
+    }
+    overviewText(ctx, '局部等比放大。小蛋沿用示例位置，大蛋为拾取点估位；仅文字避让。', 24, 790,
+      { color: '#8fa3bf', size: 12, weight: 500 });
+  }
+
+  window.M8_P2_EGG_OVERVIEW = { width: overviewWidth, height: overviewHeight, images: [...art, 'replay-egg'],
+    groups: overviewGroups, layout: overviewLayout, paint: paintOverview };
+
   function painter(paint, images) {
-    return { width, height, images: [...art, ...images], ownsBackdrop: true, baseKey: () => 0, paintBase: paintBackdrop, paint };
+    return { width, height, images: [...art, ...images], ownsBackdrop: true, continuous: true,
+      baseKey: () => 0, paintBase: paintBackdrop, paint };
   }
 
   window.M8_P2_MAPS = {

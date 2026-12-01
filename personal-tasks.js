@@ -1,22 +1,40 @@
 (() => {
   const phaseNames = ['P1', 'P2', 'P2.5', 'P3'];
   const roles = { tank: '坦克', healer: '治疗', melee: '近战', ranged: '远程' };
+  const p1Groups = [
+    { id: 'carry', label: '搬蛋组', detail: '四区是开场站位。换位后，拾取路线和后续分工跟着走。', step: 4 },
+    { id: 'soak-1', label: '分摊 1 组', detail: '先和全团进小怪圈，再接下方一分摊。分摊落地后跟原背蛋手回中场。', step: 11 },
+    { id: 'soak-2', label: '分摊 2 组', detail: '首轮和全团一起进小怪圈。AOE 后留在右侧，一分摊落地才进右上圈。', step: 12 }
+  ];
+  const p1SoakChoices = p1Groups.slice(1).map(({ id, label }) => [id, label]);
+  const p2Sides = [
+    { id: 'west', label: '左组', route: '西侧 · 左 1/2 队' },
+    { id: 'east', label: '右组', route: '东侧 · 右 3/4 队' }
+  ];
+  const p2SideChoices = p2Sides.map(({ id, route }) => [id, route]);
+  const fixedP1Tank = id => id === 'front-tank' || id === 'tail-tank';
+  const carryZones = [
+    { id: 'north', label: '上区', slots: ['front-rogue', 'front-shaman'] },
+    { id: 'west', label: '左区', slots: ['left-mage', 'left-druid'] },
+    { id: 'east', label: '右区', slots: ['right-warrior', 'right-mage'] },
+    { id: 'south', label: '下区', slots: ['rear-warlock', 'rear-evoker'] }
+  ];
   const displayNames = { 'left-druid': '守望（守望梦境）', 'right-warrior': '悟空（詹姆斯悟空）', 'rear-warlock': '兔子（流口水的兔子）' };
   const slotNames = {
     'front-tank': '主坦 · 接乌拉特克', 'tail-tank': '副坦 · 接尾巴和小怪',
-    'front-rogue': '前场近战 · 左区蛋', 'front-shaman': '前场治疗 · 右区蛋',
-    'left-mage': '中场最左 · 左区蛋', 'left-druid': '中场左内 · 左区蛋',
-    'right-warrior': '中场右内 · 右区蛋', 'right-mage': '中场最右 · 右区蛋',
-    'rear-warlock': '后排 1 · 左区蛋', 'rear-evoker': '后排 2 · 右区蛋'
+    'front-rogue': '上 1 · 左区蛋', 'front-shaman': '上 2 · 右区蛋',
+    'left-mage': '左 1（外）· 左区蛋', 'left-druid': '左 2（内）· 左区蛋',
+    'right-warrior': '右 1（内）· 右区蛋', 'right-mage': '右 2（外）· 右区蛋',
+    'rear-warlock': '下 1 · 左区蛋', 'rear-evoker': '下 2 · 右区蛋'
   };
   const markerNames = { star: '星星', circle: '橙圈', cross: '红叉', skull: '骷髅', square: '方块', moon: '月亮', triangle: '三角', diamond: '菱形' };
   const south = { wall: '1 号墙边小蛋', water: '2 号水边小蛋', large: '3 号大蛋' };
   const interrupts = { 'small-1': '框架小号 · 一断', 'small-2': '框架小号 · 二断', 'large-1': '框架大号 · 一断', 'large-2': '框架大号 · 二断', backup: '备断 · 听指挥补位' };
   const openings = {
-    'front-tank': '在场地上方接乌拉特克，第一轮分摊和回场期间继续拉住 Boss。',
+    'front-tank': '在场地上方接乌拉特克。第一轮小怪 AOE 时进圈，结束后回原位继续拉住 Boss。',
     'tail-tank': '在右下接虚影尾巴。到第一轮分摊时接小怪，带到分摊点后再带回 Boss 旁。',
-    'front-rogue': '从中轴前场站位开始，负责前场近战搬蛋。',
-    'front-shaman': '从中轴前场站位开始，照顾前场治疗。',
+    'front-rogue': '从中轴上区 1 号位开始，拾取左区蛋。',
+    'front-shaman': '从中轴上区 2 号位开始，拾取右区蛋。',
     'left-mage': '站中场最左侧。', 'left-druid': '站中场左内侧。',
     'right-warrior': '站中场右内侧。', 'right-mage': '站中场最右侧。',
     'rear-warlock': '站中轴后排 1。', 'rear-evoker': '站中轴后排 2。'
@@ -35,31 +53,115 @@
   };
   const task = (title, detail, scene, step, pending = false) => ({title, detail, scene, step, pending});
 
-  function p1Tasks(layout, id) {
-    if (!id) return [task('P1 特殊分工待确认', '开打前确认自己是否负责背蛋、带怪或分摊。优先躲波，按团长口令补位。', 'p1carry', 1, true)];
-    const tasks = [task('开场站位', openings[id], 'p1carry', 1)];
-    const side = Object.keys(layout.eggZones).find(key => layout.eggZones[key].some(item => item.carrier === id));
-    if (!side) {
-      const mainTank = id === 'front-tank';
-      tasks.push(task(mainTank ? '第一轮继续拉 Boss' : '第一轮带怪分摊', mainTank ? '留在场地上方，等分摊组带怪回 Boss。' : '接小怪到第一次分摊点，与风很温柔同点，分摊后把小怪带回 Boss。', 'p1carry', 5));
-      tasks.push(task('第二只大怪出现', '进蓝色虚线圈，按坦克分工处理当前目标。', 'p1carry', 8));
+  function carrySide(layout, id) {
+    return Object.keys(layout.eggZones).find(key => layout.eggZones[key].some(item => item.carrier === id));
+  }
+
+  function swapCarrySlots(layout, members, from, to, getClass) {
+    if (from === to || !carrySide(layout, from) || !carrySide(layout, to)) return null;
+    const roster = [...members.values()];
+    const source = roster.find(unit => unit.slotId === from);
+    if (!source) return null;
+    const target = roster.find(unit => unit.slotId === to);
+    // Preserve classes inferred from the old slots before transferring the routes.
+    for (const unit of [source, target]) {
+      if (unit && !unit.classKey) unit.classKey = getClass(unit);
+    }
+    source.slotId = to;
+    if (target) target.slotId = from;
+    return { source, target };
+  }
+
+  function p1Group(layout, member) {
+    if (carrySide(layout, member.slotId)) return 'carry';
+    return p1SoakChoices.some(([id]) => id === member.p1Soak) ? member.p1Soak : '';
+  }
+
+  function p1Support(layout, members, classFor) {
+    const support = [];
+    for (const member of members) {
+      const group = p1Group(layout, member);
+      if (!group || group === 'carry' || fixedP1Tank(member.slotId) || member.role === 'tank') continue;
+      const { id, name, role } = member;
+      support.push({ id, name, role, group, classKey: classFor(member), number: support.length + 1 });
+    }
+    return support;
+  }
+
+  function p1Tasks(layout, member) {
+    const id = member.slotId;
+    const group = p1Group(layout, member);
+    const tasks = openings[id] ? [task('开场站位', openings[id], 'p1carry', 1)] : [];
+    if (group !== 'carry') {
+      if (fixedP1Tank(id)) {
+        const mainTank = id === 'front-tank';
+        tasks.push(task(mainTank ? '第一轮 · 进小怪圈后回位' : '第一轮带怪分摊', mainTank
+          ? '读「溃烂爆发」时一起进小怪圈，AOE 落地后回上方继续拉 Boss。'
+          : '接小怪到第一次分摊点，与风很温柔同点。读「溃烂爆发」时全团进小怪圈，尾巴分摊后把小怪带回 Boss。', 'p1carry', 5));
+        tasks.push(task('第二只大怪 · 溃烂爆发', '和全团一起留在蓝圈里，等溃烂爆发落地，再按坦克分工处理当前目标。', 'p1carry', 8));
+        return tasks;
+      }
+      if (!group) {
+        tasks.push(task('P1 分组待登记', '开打前确认自己进分摊 1 组还是分摊 2 组。未确认前按团长口令行动。', 'p1carry', 1, true));
+        return tasks;
+      }
+      const first = group === 'soak-1';
+      const hold = member.role === 'tank' ? '坦克先完成拉怪任务，确认交接后再按口令补位。' : '';
+      tasks.push(task('打破蛋壳，不抢拾取', '配合打蛋壳，把拾取留给搬蛋组。避开波和带蛋队友的路线。', 'p1carry', 2));
+      tasks.push(task(first ? '第一轮 · 接一分摊' : '首轮 · 集合后接二分摊', '焱喵带第一只大怪时，两组一起跟过去集合，不能留在圈外等读条。「溃烂爆发」落地后，' + (first
+        ? '听一分摊口令进右下圈，不和搬蛋手重叠。分摊一落地，和原背蛋手回中场。'
+        : '留在右侧，不跑回左边。等一分摊落地，再往上进右上二分摊圈，注意躲波。') +
+        (hold || '等分摊结束，跟团回 Boss 处集火小怪。'), 'p1carry', 5));
+      if (member.role !== 'tank') {
+        tasks.push(task('溃烂爆发 · 全员进小怪圈', '小怪刷出后，不背蛋的人先空手进蓝圈，按编号站开。全团留圈等溃烂爆发落地，再躲波去分摊。', 'p1carry', 8));
+      } else if (!first) {
+        tasks.push(task('第二轮 · 等第一圈结束', '先在波的空档等候，给左上圈的搬蛋手留路，不提前跟进。' + hold, 'p1carry', 11));
+      }
+      tasks.push(task(first ? '第二轮 · 进左上第一圈' : '第二轮 · 进左下第二圈', (first
+        ? '躲开波后听口令进左上圈。分摊结束后退出，让开去左下圈的路线。'
+        : '确认第一圈结束，等波让出路线，再听口令进左下圈。不拾蛋。') + hold, 'p1carry', first ? 11 : 12));
       return tasks;
     }
+    const side = carrySide(layout, id);
     tasks.push(task('第一轮背蛋', `蛋打空后在${side === 'left' ? '蓝色左区' : '绿色右区'}捡一颗。`, 'p1carry', 4));
-    tasks.push(task('第一轮分摊', `带蛋去下方实体尾巴分摊点，站${firstSoakRows[id]}。`, 'p1carry', 5));
-    tasks.push(task('分摊后回 Boss', '清蛋后跟焱喵带的小怪回场，到位后集火小怪。', 'p1carry', 6));
+    tasks.push(task('第一轮分摊', `先带蛋进小怪圈躲「溃烂爆发」，与其他搬蛋手站开。随后接下方实体尾巴分摊，站${firstSoakRows[id]}。分摊落地后清蛋，和一组回中场。`, 'p1carry', 5));
+    tasks.push(task('分摊后回 Boss', '从中场跟焱喵带的小怪回 Boss 旁，到位后集火小怪。', 'p1carry', 6));
     const early = layout.second.carriers.some(item => item.id === id);
-    tasks.push(task('第二轮背蛋', early ? `第二批蛋打空后先捡一颗。面对 Boss，在蓝圈内${blueCircleSpots[id]}，保留同一颗蛋。` : '先空手进蓝圈。下一步再捡一颗剩下的蛋，之后带蛋躲波。', 'p1carry', early ? 8 : 9));
+    tasks.push(task('第二轮背蛋', early ? `第二批蛋打空后先捡一颗。面对 Boss，在蓝圈内${blueCircleSpots[id]}，带蛋留在圈内等溃烂爆发落地。`
+      : '先空手进蓝圈，等溃烂爆发落地再捡一颗剩下的蛋，之后带蛋躲波。', 'p1carry', early ? 8 : 9));
     tasks.push(task('背蛋躲波', `${dodges[id]}，实战按波的位置调整。`, 'p1carry', 10));
     const first = layout.followupSoak.firstGroup.some(item => item.id === id);
     tasks.push(task(first ? '第二轮 · 第一分摊' : '第二轮 · 第二分摊', first ? '避开波后带蛋进左侧上方蓝圈。' : '等第一组和波过去，再带蛋进左侧下方蓝圈。', 'p1carry', first ? 11 : 12));
     return tasks;
   }
 
+  function p1Drill(layout, member) {
+    if (!member || member.role === 'tank' || fixedP1Tank(member.slotId)) return null;
+    const group = p1Group(layout, member);
+    const label = p1SoakChoices.find(([id]) => id === group)?.[1];
+    if (!label) return null;
+    const cues = p1Tasks(layout, member);
+    return { group, label, cues, order: cues.map(cue => cue.step - 1) };
+  }
+
+  function groupP2Roster(members) {
+    const groups = new Map([['west', []], ['east', []], ['', []]]);
+    for (const unit of members) (groups.get(unit.side) ?? groups.get('')).push(unit);
+    return groups;
+  }
+
+  function assignP2Side(unit, side) {
+    if (side !== '' && !p2Sides.some(group => group.id === side)) return null;
+    unit.side = side;
+    const eggCleared = side === 'west' && unit.upper === '8';
+    if (eggCleared) unit.upper = '';
+    return { eggCleared };
+  }
+
   function p2Tasks(settings) {
     const { side, upper, lower, kick, role } = settings;
     const west = side === 'west';
-    const lane = west ? '西侧 · 左 1/2 队' : '东侧 · 右 3/4 队';
+    const lane = p2Sides.find(group => group.id === side)?.route;
     const plan = window.M8_P2_PLAN;
     const largeConflict = upper === 'large' && lower === 'large';
     const tasks = [];
@@ -148,6 +250,23 @@
     return tasks;
   }
 
+  function p2Drill(member) {
+    const side = p2Sides.find(group => group.id === member?.side);
+    if (!side || !window.M8_P2_PLAN) return null;
+    const titles = {
+      1: side.id === 'west' ? '左组 · 上楼后右拐' : '右组 · 上楼后左拐',
+      5: member.upper === 'large' ? '折返拿通道 1 远端大蛋' : '拿通道 2 近端大蛋'
+    };
+    const cues = p2Tasks(member).filter(task => task.scene === 'lanes')
+      .map(task => ({ ...task, title: task.pending ? task.title : titles[task.step] ?? task.title }));
+    return {
+      group: [member.side, member.upper, member.lower].join(':'),
+      label: side.label,
+      cues,
+      order: cues.map(cue => cue.step - 1)
+    };
+  }
+
   function laterTasks(phase, settings, drills) {
     const { role, relay } = settings;
     if (phase === 'P3') {
@@ -177,12 +296,78 @@
     return tasks;
   }
 
-  function mount(library, { phase, redraw, open }) {
+  function enableRosterDrag(control, item, board, { selector, canDrop = target => target !== item, commit }) {
+    const doc = control.ownerDocument;
+    let gesture;
+    let suppressClick = false;
+
+    function updateDrag(event) {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      const { clientX: x, clientY: y } = event;
+      if (!gesture.ghost) {
+        if (Math.hypot(x - gesture.x, y - gesture.y) < 7) return;
+        const ghost = doc.createElement('span');
+        ghost.className = 'roster-drag-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.append(control.querySelector('.p1-member-label').cloneNode(true));
+        doc.body.append(ghost);
+        gesture.ghost = ghost;
+        item.dataset.dragging = 'true';
+      }
+      gesture.ghost.style.left = `${x}px`;
+      gesture.ghost.style.top = `${y}px`;
+      const candidate = doc.elementFromPoint(x, y)?.closest(selector);
+      const target = candidate && board.contains(candidate) && canDrop(candidate) ? candidate : null;
+      if (gesture.target !== target) {
+        if (gesture.target) delete gesture.target.dataset.drop;
+        gesture.target = target;
+        if (target) target.dataset.drop = 'true';
+      }
+    }
+
+    function clearDrag(event) {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      if (gesture.target) delete gesture.target.dataset.drop;
+      gesture.ghost?.remove();
+      delete item.dataset.dragging;
+      gesture = null;
+    }
+
+    control.addEventListener('pointerdown', event => {
+      if (gesture || !event.isPrimary || event.button !== 0) return;
+      suppressClick = false;
+      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, target: null };
+      control.setPointerCapture(event.pointerId);
+    });
+    control.addEventListener('pointermove', updateDrag);
+    control.addEventListener('pointerup', event => {
+      if (!gesture || gesture.id !== event.pointerId) return;
+      updateDrag(event);
+      const target = gesture.target;
+      suppressClick = Boolean(gesture.ghost);
+      clearDrag(event);
+      if (target) commit(target);
+    });
+    control.addEventListener('pointercancel', clearDrag);
+    control.addEventListener('lostpointercapture', clearDrag);
+    control.addEventListener('click', event => {
+      if (!suppressClick || event.detail === 0) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  }
+
+  function mount(library, { phase, redraw, open, paintEggOverview }) {
     const $ = id => document.getElementById(id);
     const root = $('personal-tasks');
     const member = $('personal-member');
     const actions = $('personal-actions');
+    const groupBoard = $('p1-groups');
+    const laneBoard = $('p2-groups');
+    const editLanes = $('p2-edit-groups');
     const stepCue = $('step-personal');
+    const positionsKey = $('p1-position-key');
     const content = $('personal-content');
     const settingsPane = $('personal-settings');
     const fields = $('personal-fields');
@@ -197,7 +382,11 @@
     let trainingScene;
     let trainingStep;
     let slotOwners = new Map();
+    let support = [];
     let removed;
+    let carrySwapMode = false;
+    let carrySwapSource = '';
+    let editingLanes = false;
     const option = (text, value) => new Option(text, value);
     const chosen = () => members.get(member.value);
     const labelNames = text => text.replace(labelPattern, name => slotOwners.get(labels.get(name))?.name ?? '待分配');
@@ -224,6 +413,7 @@
     }
 
     function refresh(id, text) {
+      carrySwapSource = '';
       rebuild(id);
       persist(text);
       renderFields();
@@ -239,6 +429,7 @@
     }
 
     function markTrainingStep() {
+      renderPositionKey();
       for (const card of actions.children) {
         if (card.dataset.scene === trainingScene && Number(card.dataset.step) === trainingStep) {
           card.setAttribute('aria-current', 'step');
@@ -249,27 +440,400 @@
       if (!stepCue) return;
       const participant = chosen();
       const phase = scenePhases.get(trainingScene);
-      const cues = participant && (phase === 'P2' ? p2Tasks(participant) : phase === 'P3' ? laterTasks(phase, participant, library.clips) : []);
+      const cues = participant && (phase === 'P1' ? p1Tasks(library.carryLayout, participant) :
+        phase === 'P2' ? p2Tasks(participant) : phase === 'P3' ? laterTasks(phase, participant, library.clips) : []);
       const active = cues && cues.find(item => item.scene === trainingScene && item.step === trainingStep && !item.pending);
       stepCue.hidden = !active;
       if (active) {
         stepCue.querySelector('strong').textContent = `${participant.name} · ${active.title}`;
-        stepCue.querySelector('p').textContent = active.detail;
+        stepCue.querySelector('p').textContent = phase === 'P1' ? labelNames(active.detail) : active.detail;
       }
     }
 
+    function renderPositionKey() {
+      const opening = trainingStep === 5;
+      const circle = trainingStep === 7 || trainingStep === 8;
+      const includesBothGroups = opening || circle;
+      const group = trainingStep === 11 ? 'soak-1' : trainingStep === 12 ? 'soak-2' : '';
+      const units = trainingScene === 'p1carry' && (includesBothGroups || group)
+        ? support.filter(unit => includesBothGroups || unit.group === group) : [];
+      positionsKey.hidden = !units.length;
+      if (!units.length) return;
+      positionsKey.querySelector('h4').textContent = opening ? '首轮分摊 · 站位对照'
+        : circle ? '蓝圈补位' : p1Groups.find(item => item.id === group).label + ' · 站位对照';
+      positionsKey.querySelector('ol').replaceChildren(...units.map(unit => {
+        const row = document.createElement('li');
+        row.dataset.p1Group = unit.group;
+        const number = document.createElement('span');
+        number.className = 'p1-position-number';
+        number.textContent = unit.number;
+        row.append(number, groupMemberLabel(unit));
+        return row;
+      }));
+    }
+
+    function groupMemberLabel(unit) {
+      const label = document.createElement('span');
+      label.className = 'p1-member-label';
+      const icon = roles[unit.role] && library.art['role-' + unit.role];
+      if (icon) {
+        const image = document.createElement('img');
+        image.src = icon;
+        image.alt = '';
+        image.width = image.height = 16;
+        image.draggable = false;
+        image.className = 'p1-member-role';
+        label.append(image);
+      }
+      const classKey = store.classFor(unit, slots);
+      const name = document.createElement('span');
+      name.className = 'p1-member-name';
+      name.textContent = unit.name;
+      const color = window.M8_TACTICAL_REPLAY?.colors[classKey];
+      if (color) name.style.color = color;
+      label.append(name);
+      return label;
+    }
+
+    function inspectMember(unit) {
+      const inspect = document.createElement('button');
+      inspect.type = 'button';
+      inspect.append(groupMemberLabel(unit));
+      inspect.title = `${unit.name} · ${roles[unit.role] || '岗位待登记'}`;
+      inspect.setAttribute('aria-label', inspect.title);
+      inspect.setAttribute('aria-pressed', String(member.value === unit.id));
+      return inspect;
+    }
+
+    function showMember(unit, phase = 'P1') {
+      member.value = unit.id;
+      activePhase = phase;
+      selectMember();
+      member.focus();
+    }
+
+    function changeCarrySlots(from, to) {
+      const swap = swapCarrySlots(library.carryLayout, members, from, to, unit => store.classFor(unit, slots));
+      if (!swap) return false;
+      carrySwapSource = '';
+      const { source, target } = swap;
+      refresh(member.value, target ? `${source.name}与${target.name}已交换搬蛋位，演示已更新。`
+        : `${source.name}已换到新搬蛋位，演示已更新。`);
+      return true;
+    }
+
+    function focusCarryControl(slot) {
+      groupBoard.querySelector(`[data-carry-slot="${slot}"] button`)?.focus();
+    }
+
+    function carrySlot(slot, number) {
+      const unit = slotOwners.get(slot);
+      const item = document.createElement('li');
+      item.className = 'p1-carry-slot';
+      item.dataset.carrySlot = slot;
+      if (slot === carrySwapSource) item.dataset.source = 'true';
+      const control = unit ? inspectMember(unit) : document.createElement('button');
+      control.type = 'button';
+      if (unit) {
+        control.title = `${slotNames[slot]} · ${control.title}`;
+        control.setAttribute('aria-description', slotNames[slot]);
+        enableRosterDrag(control, item, groupBoard, {
+          selector: '[data-carry-slot]',
+          commit({ dataset: { carrySlot: target } }) {
+            if (changeCarrySlots(slot, target)) focusCarryControl(target);
+          }
+        });
+      } else {
+        control.textContent = '空位';
+        control.setAttribute('aria-label', `${slotNames[slot]} · 空位`);
+        control.dataset.vacant = 'true';
+      }
+      const tag = document.createElement('span');
+      tag.className = 'p1-carry-slot-number';
+      tag.setAttribute('aria-hidden', 'true');
+      tag.textContent = number;
+      control.prepend(tag);
+      control.addEventListener('click', () => {
+        if (!carrySwapMode) {
+          if (unit) showMember(unit);
+          return;
+        }
+        if (carrySwapSource && carrySwapSource !== slot) changeCarrySlots(carrySwapSource, slot);
+        else {
+          carrySwapSource = unit && carrySwapSource !== slot ? slot : '';
+          renderP1Groups();
+        }
+        focusCarryControl(slot);
+      });
+      item.append(control);
+      return item;
+    }
+
+    function carryBoard() {
+      const board = document.createElement('div');
+      board.className = 'p1-carry-board';
+      for (const zone of carryZones) {
+        const cell = document.createElement('section');
+        cell.className = 'p1-carry-zone';
+        cell.dataset.zone = zone.id;
+        const name = document.createElement('h5');
+        name.textContent = zone.label;
+        const list = document.createElement('ul');
+        list.className = 'p1-group-members';
+        list.append(...zone.slots.map((slot, index) => carrySlot(slot, index + 1)));
+        cell.append(name, list);
+        board.append(cell);
+      }
+      return board;
+    }
+
+    function renderP1Groups() {
+      support = p1Support(library.carryLayout, members.values(), unit => store.classFor(unit, slots));
+      const groups = new Map(p1Groups.map(({ id }) => [id, []]));
+      const pending = [];
+      for (const unit of members.values()) (groups.get(p1Group(library.carryLayout, unit)) ?? pending).push(unit);
+      $('p1-group-cards').replaceChildren(...p1Groups.map(group => {
+        const card = document.createElement('article');
+        card.className = 'p1-group-card';
+        card.dataset.p1Group = group.id;
+        const title = document.createElement('h4');
+        const groupMembers = groups.get(group.id);
+        title.textContent = group.label;
+        const count = document.createElement('span');
+        count.className = 'p1-group-count';
+        count.textContent = groupMembers.length + ' 人';
+        title.append(' ', count);
+        const detail = document.createElement('p');
+        detail.textContent = group.detail;
+        const list = document.createElement('ul');
+        list.className = 'p1-group-members';
+        const empty = document.createElement('p');
+        empty.textContent = '暂未登记成员';
+        const practice = document.createElement('button');
+        practice.type = 'button';
+        practice.className = 'p1-group-practice';
+        practice.textContent = '看演示 ›';
+        practice.setAttribute('aria-label', `看演示 · ${group.label}`);
+        practice.addEventListener('click', () => open('p1carry', group.step));
+        card.append(title, detail);
+        if (group.id === 'carry') {
+          const toolbar = document.createElement('div');
+          toolbar.className = 'p1-carry-toolbar';
+          const swap = document.createElement('button');
+          swap.type = 'button';
+          swap.id = 'p1-carry-swap';
+          swap.setAttribute('aria-pressed', String(carrySwapMode));
+          swap.textContent = carrySwapMode ? '退出换位' : '点选换位';
+          swap.addEventListener('click', () => {
+            carrySwapMode = !carrySwapMode;
+            carrySwapSource = '';
+            renderP1Groups();
+            $('p1-carry-swap').focus();
+          });
+          const hint = document.createElement('p');
+          hint.setAttribute('aria-live', 'polite');
+          hint.textContent = !carrySwapMode ? '按住名字拖到目标格'
+            : carrySwapSource ? `已选 ${slotOwners.get(carrySwapSource)?.name ?? '团员'}，点目标位置。` : '先点团员，再点要换到的位置。';
+          toolbar.append(swap, hint, practice);
+          card.append(carryBoard(), toolbar);
+        } else {
+          for (const unit of groupMembers) {
+            const item = document.createElement('li');
+            const inspect = inspectMember(unit);
+            inspect.addEventListener('click', () => showMember(unit));
+            item.append(inspect);
+            list.append(item);
+          }
+          card.append(groupMembers.length ? list : empty, practice);
+        }
+        return card;
+      }));
+      $('p1-group-pending').hidden = !pending.length;
+      $('p1-pending-title').textContent = `待分组 · ${pending.length} 人`;
+      $('p1-pending-members').replaceChildren(...pending.map(unit => {
+        const label = document.createElement('label');
+        label.title = `${unit.name} · ${roles[unit.role] || '岗位待登记'}`;
+        label.append(groupMemberLabel(unit));
+        const input = document.createElement('select');
+        input.setAttribute('aria-label', `${unit.name}的 P1 分摊组`);
+        input.append(option('选择分摊组', ''), ...p1SoakChoices.map(([id, text]) => option(text, id)));
+        input.addEventListener('change', () => {
+          if (!input.value || p1Group(library.carryLayout, unit)) return;
+          unit.p1Soak = input.value;
+          persist('P1 分组已保存。');
+          renderFields(); renderCards(); redraw();
+        });
+        label.append(input);
+        return label;
+      }));
+    }
+
+    function changeP2Side(unit, side) {
+      const result = assignP2Side(unit, side);
+      if (!result) return;
+      const label = p2Sides.find(group => group.id === side)?.label ?? '待分路';
+      persist(`${unit.name} → ${label}。${result.eggCleared ? '左组没有 8 号小蛋，通道 1 蛋位已改为待登记。' : ''}`);
+      renderFields();
+      renderCards();
+      redraw();
+    }
+
+    function p2Member(unit) {
+      const item = document.createElement('li');
+      item.className = 'p2-group-member';
+      item.dataset.p2RosterMember = unit.id;
+      const inspect = inspectMember(unit);
+      enableRosterDrag(inspect, item, laneBoard, {
+        selector: '[data-p2-side]',
+        canDrop: target => target.dataset.p2Side !== unit.side,
+        commit({ dataset: { p2Side } }) {
+          changeP2Side(unit, p2Side);
+          laneBoard.querySelector(`[data-p2-roster-member="${unit.id}"] button`)?.focus({ preventScroll: true });
+        }
+      });
+      inspect.addEventListener('click', () => showMember(unit, 'P2'));
+      item.append(inspect);
+      if (editingLanes) {
+        const side = document.createElement('select');
+        side.dataset.p2Member = unit.id;
+        side.setAttribute('aria-label', `${unit.name}的 P2 分组`);
+        side.append(option('待分路', ''), ...p2Sides.map(group => option(group.label, group.id)));
+        side.value = unit.side ?? '';
+        side.addEventListener('change', () => {
+          if (!side.value) $('p2-group-pending').open = true;
+          changeP2Side(unit, side.value);
+          laneBoard.querySelector(`[data-p2-member="${unit.id}"]`)?.focus({ preventScroll: true });
+        });
+        item.append(side);
+      }
+      return item;
+    }
+
+    function renderP2Groups() {
+      const groups = groupP2Roster(members.values());
+      editLanes.setAttribute('aria-pressed', String(editingLanes));
+      editLanes.textContent = editingLanes ? '完成调整' : '调整分组';
+      $('p2-group-cards').replaceChildren(...p2Sides.map(({ id, label, route }) => {
+        const units = groups.get(id);
+        const card = document.createElement('article');
+        card.className = 'p1-group-card';
+        card.dataset.p2Side = id;
+        const title = document.createElement('h4');
+        const count = document.createElement('span');
+        count.className = 'p1-group-count';
+        count.textContent = units.length + ' 人';
+        title.append(label, count);
+        const detail = document.createElement('p');
+        detail.textContent = route;
+        const list = document.createElement(units.length ? 'ul' : 'p');
+        if (units.length) {
+          list.className = 'p1-group-members';
+          list.append(...units.map(p2Member));
+        } else list.textContent = '暂未分入团员';
+        card.append(title, detail, list);
+        return card;
+      }));
+      const pending = groups.get('');
+      $('p2-group-pending').hidden = !pending.length;
+      $('p2-pending-title').textContent = `待分路 · ${pending.length} 人`;
+      $('p2-pending-members').replaceChildren(...pending.map(p2Member));
+    }
+
+    editLanes.addEventListener('click', () => {
+      editingLanes = !editingLanes;
+      if (editingLanes) $('p2-group-pending').open = true;
+      renderP2Groups();
+    });
+
+    const eggOverview = $('p2-egg-overview');
+    const overviewCanvas = $('p2-overview-canvas');
+    const overviewFigure = $('p2-overview-figure');
+    const overviewStatus = $('p2-overview-status');
+    const overviewDownload = $('p2-overview-download');
+    let overviewRequest = 0;
+    let overviewUrl;
+
+    function clearOverviewDownload() {
+      if (overviewUrl) URL.revokeObjectURL(overviewUrl);
+      overviewUrl = undefined;
+      overviewDownload.hidden = true;
+      overviewDownload.removeAttribute('href');
+    }
+
+    async function openEggOverview() {
+      const request = ++overviewRequest;
+      const roster = [...members.values()].map(unit => ({ ...unit, classKey: store.classFor(unit, slots) }));
+      const groups = window.M8_P2_EGG_OVERVIEW.groups(roster);
+      const rows = groups.flatMap(group => group.sections.flatMap(section => section.rows));
+      const assigned = rows.filter(row => row.names.length === 1).length;
+      const conflicts = rows.filter(row => row.names.length > 1).length;
+      const pending = rows.length - assigned - conflicts;
+      $('p2-overview-count').textContent = `${rows.length} 个蛋位 · ${assigned} 个已分配`
+        + (pending ? ` · ${pending} 个待分配` : '') + (conflicts ? ` · ${conflicts} 个分工冲突` : '');
+      $('p2-overview-lists').replaceChildren(...groups.map(({ room, sections }) => {
+        const side = document.createElement('section');
+        const title = document.createElement('h4');
+        title.textContent = room.label;
+        const list = document.createElement('ul');
+        for (const { rows } of sections) for (const row of rows) {
+          const item = document.createElement('li');
+          item.textContent = `${row.label}：${row.names.join('、') || '待分配'}`
+            + (row.names.length > 1 ? '（分工冲突）' : '');
+          list.append(item);
+        }
+        side.append(title, list);
+        return side;
+      }));
+      overviewFigure.hidden = true;
+      overviewStatus.hidden = false;
+      overviewStatus.textContent = '正在加载走廊底图…';
+      clearOverviewDownload();
+      eggOverview.showModal();
+      try {
+        await paintEggOverview(overviewCanvas, groups);
+        if (request !== overviewRequest || !eggOverview.open) return;
+        overviewFigure.hidden = false;
+        overviewStatus.hidden = true;
+      } catch {
+        if (request !== overviewRequest || !eggOverview.open) return;
+        overviewStatus.textContent = '底图未载入，可以查看文字版名单。';
+        eggOverview.querySelector('details').open = true;
+        return;
+      }
+      overviewCanvas.toBlob(blob => {
+        if (!blob || request !== overviewRequest || !eggOverview.open) return;
+        overviewUrl = URL.createObjectURL(blob);
+        overviewDownload.href = overviewUrl;
+        overviewDownload.hidden = false;
+      }, 'image/png');
+    }
+
+    $('p2-egg-overview-open').addEventListener('click', openEggOverview);
+    $('p2-egg-overview-map').addEventListener('click', openEggOverview);
+    $('p2-overview-close').addEventListener('click', () => eggOverview.close());
+    eggOverview.addEventListener('close', clearOverviewDownload);
+
     function renderCards() {
-      content.hidden = !member.value;
-      if (!member.value) {
+      groupBoard.hidden = activePhase !== 'P1';
+      laneBoard.hidden = activePhase !== 'P2';
+      renderP1Groups();
+      if (activePhase === 'P2') renderP2Groups();
+      content.hidden = false;
+      for (const button of $('personal-phases').children) button.setAttribute('aria-pressed', String(button.textContent === activePhase));
+      const participant = chosen();
+      settingsPane.hidden = !participant;
+      if (!participant) {
+        settingsPane.open = false;
+        $('personal-origin').textContent = '选择团员后查看个人任务。';
+        actions.replaceChildren();
         markTrainingStep();
         return;
       }
-      for (const button of $('personal-phases').children) button.setAttribute('aria-pressed', String(button.textContent === activePhase));
-      const participant = chosen();
-      const tasks = activePhase === 'P1' ? p1Tasks(library.carryLayout, participant.slotId) :
+      const tasks = activePhase === 'P1' ? p1Tasks(library.carryLayout, participant) :
         activePhase === 'P2' ? p2Tasks(participant) : laterTasks(activePhase, participant, library.clips);
+      const groupLabel = p1Groups.find(group => group.id === p1Group(library.carryLayout, participant))?.label ?? 'P1 待分组';
       const notes = {
-        P1: participant.slotId ? '按当前名单的 P1 站位显示' : '通用指引 · 特殊分工等团长确认',
+        P1: groupLabel + (fixedP1Tank(participant.slotId) ? ' · 组别仅登记，拉怪任务不变' : ''),
         P2: window.M8_P2_PLAN ? '分工按当前名单显示。时间来自 Hex 示例击杀，实战看读条和团长口令。' : '岗位指引 · 按当前名单显示'
       };
       $('personal-origin').textContent = notes[activePhase] || '岗位指引 · 登记内容仅保存在当前浏览器';
@@ -301,7 +865,7 @@
         text.textContent = activePhase === 'P1' ? labelNames(item.detail) : item.detail;
         const link = document.createElement('button');
         link.type = 'button';
-        const needsSettings = item.pending && activePhase !== 'P1';
+        const needsSettings = item.pending;
         link.textContent = needsSettings ? '登记分工 ›' : '看演示 ›';
         link.setAttribute('aria-label', `${needsSettings ? '登记分工' : '看演示'} · ${item.title}`);
         link.addEventListener('click', () => {
@@ -318,10 +882,11 @@
 
     function setTrainingStep(scene, step) {
       if (trainingScene === scene && trainingStep === step) return;
+      const previousPhase = scenePhases.get(trainingScene);
       trainingScene = scene;
       trainingStep = step;
       const nextPhase = scenePhases.get(scene);
-      if (nextPhase && nextPhase !== activePhase) {
+      if (nextPhase && nextPhase !== previousPhase && nextPhase !== activePhase) {
         activePhase = nextPhase;
         renderCards();
       } else {
@@ -360,8 +925,10 @@
       const smallEggs = Array.from({length: settings.side === 'west' ? 7 : 8}, (_, index) => [String(index + 1), `${index + 1} 号小蛋`]);
       const controls = [
         ['role', '岗位', Object.entries(roles)],
+        ['classKey', '职业', Object.entries(store.classes)],
         ['slotId', 'P1 站位', [...slots].map(([id, original]) => [id, slotNames[id] || original.name, slotOwners.get(id)?.id])],
-        ['side', 'P2 分路', [['west','西侧 · 左 1/2 队'],['east','东侧 · 右 3/4 队']]],
+        ['p1Soak', 'P1 分组', p1SoakChoices],
+        ['side', 'P2 分路', p2SideChoices],
         ['upper', 'P2 通道 1', [noEgg, ...smallEggs, ['large','大蛋']]],
         ['lower', 'P2 通道 2', [noEgg, ...Object.entries(south)]],
         ['kick', 'P2 厄鳞打断', [['none','无打断任务'], ...Object.entries(interrupts)]],
@@ -372,25 +939,33 @@
         label.textContent = title;
         const input = document.createElement('select');
         input.name = key;
-        input.append(...[...neutral, ...choices].map(([value, text, owner]) => {
+        const carry = key === 'p1Soak' && p1Group(library.carryLayout, settings) === 'carry';
+        const slotClass = key === 'classKey' && store.classFor({ ...settings, classKey: '' }, slots);
+        const placeholder = slotClass ? [['', '按站位：' + store.classes[slotClass]]] : neutral;
+        const options = carry ? [['', '搬蛋组（由站位决定）']] : [...placeholder, ...choices];
+        input.append(...options.map(([value, text, owner]) => {
           const unavailable = owner && owner !== settings.id;
           const item = option(unavailable ? `${text}（${members.get(owner).name}）` : text, value);
           item.disabled = Boolean(unavailable);
           return item;
         }));
-        input.value = settings[key];
-        input.disabled = !settings.side && ['upper', 'lower'].includes(key);
+        input.value = carry ? '' : settings[key] ?? '';
+        input.disabled = carry || (!settings.side && ['upper', 'lower'].includes(key));
         input.addEventListener('change', () => {
           const owner = key === 'slotId' ? slotOwners.get(input.value) : null;
-          if (owner && owner.id !== settings.id) return;
+          if (carry || owner && owner.id !== settings.id) return;
+          if (key === 'side') {
+            changeP2Side(settings, input.value);
+            fields.querySelector('[name="side"]')?.focus();
+            return;
+          }
           settings[key] = input.value;
-          if (key === 'side' && settings.side === 'west' && settings.upper === '8') settings.upper = '';
           if (key === 'slotId') {
+            if (p1Group(library.carryLayout, settings) === 'carry') settings.p1Soak = '';
             refresh(settings.id, 'P1 站位已更新。');
             return;
           }
           persist('分工已保存。');
-          if (key === 'side') renderFields();
           renderCards();
           redraw();
         });
@@ -402,7 +977,9 @@
     const form = $('personal-create-form');
     const addName = $('personal-create-name');
     const addRole = $('personal-create-role');
+    const addClass = $('personal-create-class');
     addRole.append(...Object.entries(roles).map(([key, text]) => option(text, key)));
+    addClass.append(...Object.entries(store.classes).map(([key, text]) => option(text, key)));
     $('personal-add').addEventListener('click', () => {
       form.reset();
       addName.setCustomValidity('');
@@ -420,7 +997,8 @@
         return;
       }
       const id = 'custom-' + [...crypto.getRandomValues(new Uint32Array(2))].map(number => number.toString(36)).join('-');
-      members.set(id, { id, name, slotId: '', role: addRole.value, side: '', upper: '', lower: '', kick: '', relay: '' });
+      members.set(id, { id, name, slotId: '', role: addRole.value, classKey: addClass.value,
+        p1Soak: '', side: '', upper: '', lower: '', kick: '', relay: '' });
       dialog.close();
       settingsPane.open = true;
       refresh(id, `已新增「${name}」。`);
@@ -485,24 +1063,27 @@
       button.addEventListener('click', () => { activePhase = label; renderCards(); });
       $('personal-phases').append(button);
     }
-    member.addEventListener('change', () => {
+    function selectMember() {
       settingsPane.open = false;
       persist(); renderFields(); renderCards(); redraw();
-    });
+    }
+    member.addEventListener('change', selectMember);
     root.hidden = false;
     rebuild(selected);
     renderFields(); renderCards();
     return {
-      focus: () => chosen()?.slotId || null,
+      focus: () => chosen()?.id ?? null,
       selection: () => {
         const participant = chosen();
         return participant ? { ...participant } : null;
       },
-      slots: () => slotOwners,
+      p1Formation: () => ({ slots: slotOwners, support }),
+      p1Drill: () => p1Drill(library.carryLayout, chosen()),
+      p2Drill: () => p2Drill(chosen()),
       labelNames,
       setTrainingStep
     };
   }
 
-  window.M8PersonalTasks = { mount };
+  window.M8PersonalTasks = { mount, p1Group, p1Tasks, p1Support, p1Drill, p2Drill, swapCarrySlots, enableRosterDrag, groupP2Roster, assignP2Side };
 })();
