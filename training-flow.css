@@ -107,6 +107,51 @@
 .step-personal strong { color: #b6d2ff; }
 .step-personal p { margin: 4px 0 0; }
 
+#p2-step-sections {
+  display: flex;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+#p2-step-sections[hidden], .p2-egg-order[hidden] { display: none; }
+
+#p2-step-sections button {
+  flex: 1;
+  min-height: 32px;
+  padding: 3px 4px;
+  border: 1px solid #435471;
+  border-radius: 5px;
+  background: #1c293b;
+  color: #c6d6ef;
+  font-size: .81rem;
+  font-weight: 700;
+}
+
+#p2-step-sections button[aria-pressed="true"] {
+  border-color: #a9c8f8;
+  background: #a9c8f8;
+  color: #102443;
+}
+
+#p2-step-sections + .step-rail { margin-top: 6px; padding-top: 0; border-top: 0; }
+
+.p2-egg-order {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.p2-egg-order p {
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #1b293c;
+  font-size: .81rem;
+}
+
+.p2-egg-order strong { margin-inline-end: 6px; color: #8de5f5; }
+.p2-egg-order p + p strong { color: #f8a7ba; }
+
 .playback-options {
   display: flex;
   align-items: center;
