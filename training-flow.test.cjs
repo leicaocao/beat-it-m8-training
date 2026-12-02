@@ -67,11 +67,13 @@ test('P2 hands off the first eggs before channel two, and filters pickup by the 
   assert.deepEqual([...clip.step_order], [0, 1, 3, 2, 4, 5, 6]);
   assert.deepEqual(Array.from(flow.filter(item => item.clip === clip), item => item.step), [...clip.step_order]);
   assert.equal(p2Drill({ side: '' }), null);
-  const left = p2Drill({ side: 'west', upper: '2', lower: 'water' });
+  const left = p2Drill({ side: 'west', upper: '2', lower: 'none' }, [[1], [3], [2]]);
   assert.deepEqual([...left.order], [0, 1, 3, 2, 5, 6]);
   assert.match(left.cues[0].title, /左组.*右拐/);
   assert.match(left.cues[2].title, /交2 号小蛋/);
-  assert.match(left.cues[4].title, /交2 号水边小蛋/);
+  assert.match(left.cues[1].title, /第 3 组/);
+  assert.match(left.cues[3].title, /留地孵化/);
+  assert.match(left.cues[4].title, /给大蛋组让路/);
   const right = p2Drill({ side: 'east', upper: 'large', lower: 'none' });
   assert.deepEqual([...right.order], [...clip.step_order]);
   assert.match(right.cues[0].title, /右组.*左拐/);
@@ -80,7 +82,7 @@ test('P2 hands off the first eggs before channel two, and filters pickup by the 
   assert.match(close.cues[4].title, /通道 2 近端大蛋/);
   const follower = p2Drill({ side: 'west', upper: 'none', lower: 'none' });
   assert.match(follower.cues[2].title, /转火/);
-  assert.match(follower.cues[4].title, /给同侧大蛋组留位置/);
+  assert.match(follower.cues[4].title, /给大蛋组让路/);
   const filtered = forPersonalScene(flow, 'lanes', left);
   assert.deepEqual(filtered.filter(item => item.clip !== clip), flow.filter(item => item.clip !== clip));
   assert.deepEqual(Array.from(filtered.filter(item => item.clip === clip), item => item.step), [...left.order]);

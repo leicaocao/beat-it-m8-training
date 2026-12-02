@@ -11,6 +11,7 @@ function fixture() {
   const trails = [];
   const window = {
     M8_TACTICAL_REPLAY: {
+      colors: {},
       actor(_ctx, _image, point) { actors.push([...point]); },
       trail(_ctx, points, options) { trails.push({ points, options }); },
       egg() {}, zone() {}, label() {}
@@ -21,7 +22,8 @@ function fixture() {
     actors.length = trails.length = 0;
     const ctx = {
       globalAlpha: 1, save() {}, restore() {}, translate() {}, rotate() {},
-      beginPath() {}, ellipse() {}, fill() {}, stroke() {},
+      beginPath() {}, ellipse() {}, fill() {}, stroke() {}, roundRect() {}, fillRect() {},
+      fillText() {}, moveTo() {}, lineTo() {}, closePath() {}, bezierCurveTo() {},
       createRadialGradient() { return { addColorStop() {} }; }
     };
     drawer.paint(ctx, step, progress, null, {}, true);
@@ -59,20 +61,22 @@ test('corridor turns are rounded without moving entry and arrival points', () =>
   assert.notDeepEqual(a, b);
 });
 
-test('the poison dodge ends where the DK dome entry starts', () => {
+test('all six links per side end their dodge at the start of the dome approach', () => {
   const { maps, frame } = fixture();
   const dodged = frame(maps.fangs, 1, 1).actors;
   const starting = frame(maps.fangs, 2, 0).actors;
   const inside = frame(maps.fangs, 2, 1).actors;
   assert.deepEqual(starting, dodged);
-  for (const [i, sign] of [-1, 1].entries()) {
-    const [x, y] = project(sign, 10300, 158500);
-    near(inside[i * 3 + 1], [x + 6.5 * sign, y]);
-    near(inside[i * 3 + 2], [x - 6.5 * sign, y]);
+  assert.equal(inside.length, 14);
+  for (const [i, [sign, distance, yWorld]] of [[-1, 8000, 162050], [1, 7900, 162030]].entries()) {
+    const center = project(sign, distance, yWorld);
+    for (const point of inside.slice(i * 7 + 1, i * 7 + 7)) {
+      assert.ok(Math.hypot(point[0] - center[0], point[1] - center[1]) < 26);
+    }
   }
 });
 
-test('the egg overview uses the 23 assignable spots and flags duplicate assignments per side', () => {
+test('the overview distinguishes 19 pickup spots from the four eggs left to hatch', () => {
   const { overview } = fixture();
   const members = [
     { name: 'West A', side: 'west', upper: '2', lower: 'water' },
@@ -86,7 +90,8 @@ test('the egg overview uses the 23 assignable spots and flags duplicate assignme
   assert.deepEqual(Array.from(right.sections, s => s.rows.length), [8, 2, 2]);
   assert.deepEqual([...left.sections[0].rows[1].names], ['West A', 'West B']);
   assert.deepEqual([...right.sections[0].rows[1].names], ['East A']);
-  assert.deepEqual([...left.sections[1].rows[1].names], ['West A']);
+  assert.equal([left, right].flatMap(side => side.sections.flatMap(section => section.rows)).filter(row => row.assignedSlot).length, 19);
+  assert.ok([left, right].every(side => side.sections[1].rows.every(row => !row.assignedSlot && !row.names.length)));
   assert.deepEqual([...right.sections[2].rows[0].names], ['East B']);
   assert.deepEqual([...right.sections[2].rows[1].names], ['East A']);
   assert.equal(left.sections[2].rows[0].names.length, 0);
@@ -131,7 +136,7 @@ test('the overview paints a game egg icon with its order and assignee underneath
     const caption = calls.find(call => call.type === 'text' && call.x === x + w / 2 && call.y === y + 10);
     const name = calls.find(call => call.type === 'text' && call.x === x + w / 2 && call.y === y + 27);
     assert.equal(caption.text, row.caption);
-    assert.equal(name.text, row.names[0] ?? '待分配');
+    assert.equal(name.text, row.assignedSlot ? row.names[0] ?? '待分配' : '留地孵化');
     if (name.text === 'West A') assert.equal(name.color, '#f1dd87');
     assert.ok(caption.y < name.y);
     if (row.labelSide === 'above') assert.ok(name.y < icon.y);

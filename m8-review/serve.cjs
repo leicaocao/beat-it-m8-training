@@ -16,7 +16,7 @@ const workspaceFiles = new Set(['workspace.html', 'workspace.css', 'workspace.js
 const trainingFiles = new Set([
   'index.html', 'coach-content.js', 'coach.css', 'coach.js', 'p2-room-map.js', 'p25-p3-room-map.js',
   'personal-roster.js', 'personal-tasks.css', 'personal-tasks.js', 'replay-map-style.js', 'replay-map.css',
-  'training-flow.css', 'training-flow.js',
+  'training-flow.css', 'training-flow.js', 'p2-egg-overview.css', 'p2-egg-overview.js', 'p2-roster-draft.js',
 ]);
 const trainingAssets = /^assets\/(?:p2-(?:east|west)\.webp|replay\/[a-z0-9-]+\.(?:jpg|webp))$/i;
 const replayPrefix = '/m8-review/dist/';

@@ -38,7 +38,8 @@ assert(sourceSample.fights.some(fight => fight.id === 4));
 fs.mkdirSync(out);
 for (const file of ['coach.css', 'coach.js', 'coach-content.js', 'personal-roster.js', 'personal-tasks.css',
   'personal-tasks.js', 'replay-map.css', 'replay-map-style.js', 'p2-room-map.js', 'p25-p3-room-map.js',
-  'training-flow.css', 'training-flow.js', 'workspace.css', 'assets/p2-east.webp', 'assets/p2-west.webp']) copy(file);
+  'p2-egg-overview.css', 'p2-egg-overview.js', 'training-flow.css', 'training-flow.js',
+  'workspace.css', 'assets/p2-east.webp', 'assets/p2-west.webp']) copy(file);
 for (const dir of ['assets/replay', 'm8-review/dist/assets']) {
   for (const name of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     if (name.isFile() && image.test(name.name)) copy(`${dir}/${name.name}`);
@@ -63,8 +64,9 @@ for (const [id, url] of Object.entries(library.art)) {
 // Every current scene has a canvas renderer; the old contact sheets are unused.
 for (const clip of library.clips) clip.file = null;
 let lesson = replaceOnce(training, embedded[0], `window.M8_LIBRARY = ${jsonScript(library)};`);
-lesson = replaceOnce(lesson, '<script src="personal-roster.js?v=3"></script>',
-  (publishedP1 ? '<script src="public-p1-roster.js?v=1"></script>\n' : '') + '<script src="personal-roster.js?v=4"></script>');
+const draftScript = /<script src="p2-roster-draft\.js\?v=\d+"><\/script>\r?\n/.exec(lesson);
+assert(draftScript, 'Local P2 roster script missing');
+lesson = replaceOnce(lesson, draftScript[0], publishedP1 ? '<script src="public-p1-roster.js?v=1"></script>\n' : '');
 if (publishedP1) write('public-p1-roster.js', `window.M8_PUBLISHED_P1_ROSTER = ${jsonScript(publishedP1)};\n`);
 write('training.html', lesson);
 

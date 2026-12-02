@@ -217,20 +217,50 @@ test('P2 side editing groups the existing roster and saves moves without changin
   assert.equal(before.get('').length, members.size - 2);
   assert.equal(tasks.assignP2Side(rogue, 'invalid'), null);
   assert.equal(rogue.side, 'east');
-  assert.equal(tasks.assignP2Side(rogue, 'west').eggCleared, true);
-  assert.equal(tasks.assignP2Side(tank, '').eggCleared, false);
+  assert.equal(tasks.assignP2Side(rogue, 'east').moved, false);
+  assert.equal(rogue.upper, '8');
+  assert.equal(tasks.assignP2Side(rogue, 'west').moved, true);
+  assert.equal(tasks.assignP2Side(tank, '').moved, true);
   assert.equal(save(rogue.id), true);
   const reloaded = loadSite(storage).roster.load(slots);
   const updated = reloaded.members.get(rogue.id);
   assert.equal(updated.side, 'west');
   assert.equal(updated.upper, '');
-  assert.equal(updated.lower, 'wall');
-  assert.equal(updated.kick, 'backup');
+  assert.equal(updated.lower, '');
+  assert.equal(updated.kick, '');
   assert.equal(updated.relay, '2');
   assert.equal(updated.slotId, 'front-rogue');
   assert.equal(reloaded.members.get(tank.id).p1Soak, 'soak-2');
   assert.equal(reloaded.members.get(tank.id).side, '');
   assert.equal(roster.parseFile(roster.serialize(reloaded.members), slots).get(rogue.id).side, 'west');
+});
+
+test('saved P1 and P2 roster choices survive migration and legacy floor eggs are backed up', () => {
+  const key = 'beat-it-m8-personal-tasks-v2';
+  const old = {
+    format: 'beat-it-m8-roster', version: 1, selected: 'support',
+    members: [{ id: 'support', name: 'Test healer', role: 'healer', classKey: 'Priest', p1Soak: 'soak-2',
+      side: 'west', upper: '5', lower: 'water', kick: 'backup', relay: '2' }]
+  };
+  const raw = JSON.stringify(old);
+  const storage = new Map([[key, raw]]);
+  const { roster } = loadSite(storage);
+  const { members, selected, save } = roster.load(slots);
+  const healer = members.get(selected);
+  assert.equal(selected, 'support');
+  assert.equal(healer.lower, 'none');
+  assert.equal(healer.upper, '5');
+  assert.equal(healer.p1Soak, 'soak-2');
+  assert.equal(healer.kick, 'backup');
+  assert.equal(healer.relay, '2');
+  assert.equal(storage.get(key + '-before-p2-lineup'), raw);
+  Object.assign(healer, { team: '2', pickupBatch: '3' });
+  assert.equal(save(selected), true);
+  const reloaded = roster.load(slots).members.get(selected);
+  assert.equal(reloaded.team, '2');
+  assert.equal(reloaded.side, 'west');
+  assert.equal(reloaded.pickupBatch, '3');
+  assert.equal(storage.get(key + '-before-p2-lineup'), raw);
 });
 
 function verifyTouchDrag({ selector, source, startingZone, target, canDrop }) {

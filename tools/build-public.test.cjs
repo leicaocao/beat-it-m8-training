@@ -27,6 +27,10 @@ test('public workbench includes the replay and only opt-in P1 roster fields', t 
   assert.deepEqual(fs.readdirSync(path.join(out, 'm8-review/dist/data')).sort(), ['LbHw4cjQX9AK7DZ1.json', 'catalog.json']);
   assert.equal(fs.existsSync(path.join(out, 'm8-review/data')), false);
   assert.doesNotMatch(read('training.html'), /public-p1-roster/);
+  assert.doesNotMatch(read('training.html'), /p2-roster-draft/);
+  assert.equal(fs.existsSync(path.join(out, 'p2-roster-draft.js')), false);
+  assert.match(read('training.html'), /src="p2-egg-overview\.js\?v=/);
+  assert.ok(read('p2-egg-overview.js').includes('renderHealers'));
   assert.doesNotMatch(read('training.html'), /data:image\/webp;base64/);
 
   const roster = path.join(temp, 'roster.json');
