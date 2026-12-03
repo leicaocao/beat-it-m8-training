@@ -1,12 +1,14 @@
 (() => {
   const replay = window.M8_TACTICAL_REPLAY;
   if (!replay) return;
-  const { actor, colors, egg, zone, trail, label } = replay;
+  const { actor, colors, egg, zone, trail, mapLabel: label = replay.label } = replay;
   const width = 590;
   const height = 470;
   const corridorCrop = 42;
   const corridorWidth = width - corridorCrop * 2;
   const corridorHeight = height + 78;
+  const fangsHeight = 283;
+  const fangRoomZoom = 1.48;
   const roomWidth = 9700;
   const roomHeight = 19000;
   const gap = 700;
@@ -16,9 +18,11 @@
   const scale = (height - 18) / roomHeight;
   const rooms = [
     { side: 'west', sign: -1, label: '西侧 · 左 1/2 队', turn: '右拐', color: '#8de5f5', cropX: 0,
-      cauldron: [11181, 155387], guardian: [8749, 156003], firstCry: [8993, 155683], breakSpot: [8000, 162050] },
+      cauldron: [11181, 155387], guardHold: [8970, 161070], guardEggs: [6550, 162500],
+      firstCry: [8993, 155683], breakSpot: [8000, 162050] },
     { side: 'east', sign: 1, label: '东侧 · 右 3/4 队', turn: '左拐', color: '#f8a7ba', cropX: 2700,
-      cauldron: [11201, 155387], guardian: [8802, 155915], firstCry: [7355, 155395], breakSpot: [7900, 162030] }
+      cauldron: [11201, 155387], guardHold: [8980, 161020], guardEggs: [6490, 162480],
+      firstCry: [7355, 155395], breakSpot: [7900, 162030] }
   ];
   const art = rooms.map(({ side }) => 'p2-' + side);
   const gold = '#f4cf81';
@@ -55,6 +59,7 @@
     west: [[7, 1, 3], [2, 4], [5, 6]],
     east: [[7, 8, 1, 3], [2, 4], [5, 6]]
   };
+  const eggDoorwayGroup = { west: [7], east: [7, 8] };
   const groupColors = ['#82e2d5', '#ffe089', '#bba3fa'];
   const pickAt = [.24, .51, .78];
   function pickupPlan(groups, progress) {
@@ -97,7 +102,7 @@
     }];
   }));
   const heartPosition = [-3967, 155273];
-  const portal = [5350, 155420];
+  const portal = [7500, 155420];
   const clamp = value => Math.max(0, Math.min(1, value));
   const distanceBetween = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -237,10 +242,10 @@
       drawRoomArt(ctx, room, images, x, y, w, h);
       ctx.fillStyle = '#0f182c38';
       ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = '#526783';
+      ctx.strokeStyle = '#35475c';
       ctx.lineWidth = 1;
       ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
-      label(ctx, room.label, [x + w / 2, y + 17], { color: room.color, size: 12, boxed: true });
+      label(ctx, room.label, [x + w / 2, y + 16], { color: room.color, size: 10, boxed: true });
     }
   }
 
@@ -388,14 +393,14 @@
     }
     const pickingLarge = step === 4;
     const pickup = progress >= largePickupAt;
-    const tank = selection?.lower === 'large' && selection.upper !== 'large' ? selection : undefined;
+    const tank = selection?.role === 'tank' && selection.lower === 'large' && selection.upper !== 'large' ? selection : undefined;
     const tankPath = pickingLarge
       ? [tankPickupStaging, spots.large[1]]
       : [spots.large[1], ...southToCauldron, [room.cauldron[0], room.cauldron[1] - 620]];
     const position = clamp(progress / (pickingLarge ? largePickupAt : deliveryAt));
     const carrying = pickingLarge ? pickup : progress < deliveryAt;
     const tankPoint = paintRoute(ctx, room, images, tankPath, position, {
-      selection: tank, kind: 'large', name: '坦克 · 近端大蛋', role: 'tank', carrying
+      selection: tank, kind: 'large', name: pickingLarge ? '坦克 · 近端大蛋' : '坦克 · 带幼体回锅', role: 'tank', carrying
     });
     paintLarvaeByTank(ctx, room, images, tankPoint);
     const healerPath = pickingLarge ? returnRoute : [spots.large[0], ...northToCauldron, [room.cauldron[0], room.cauldron[1] + 620]];
@@ -435,7 +440,7 @@
         actor(ctx, images['replay-add'], traveled.at(-1), { color: larvaColor, radius: 7.2 });
       });
     }
-    paintPlayer(ctx, images, lead.at(-1), room, tank, undefined, undefined, 'tank');
+    paintPlayer(ctx, images, lead.at(-1), room, tank, undefined, progress < hatchAt ? '坦克等孵化' : '坦克接两只幼体', 'tank');
   }
 
   function paintPickupStatus(ctx, room, progress, member, x, plan) {
@@ -471,17 +476,8 @@
     }
   }
 
-  function paintCorridorStatus(ctx, room, step, progress, member, plan) {
+  function paintCorridorSideStatus(ctx, room, progress, member, plan) {
     const [x] = project(room, [innerEdge + roomWidth / 2, centerY]);
-    const statuses = [
-      [`楼梯后${room.turn}`, '跟本侧坦克进通道 1'],
-      null,
-      [progress < hatchAt ? '打破两颗小蛋' : '两颗小蛋原地孵化', '坦克接稳幼体，再取近端'],
-      [progress < deliveryAt ? '按原队列步行回锅' : '小蛋已交', '保持间距，禁位移和加速'],
-      [`${pickupTime()} 取大蛋`, progress < largePickupAt ? '治疗取远端 · 坦克取近端' : '坦克带近端大蛋和幼体回锅'],
-      ['4:28 同步交大蛋', progress < deliveryAt ? '治疗和坦克到齐后听口令' : '两侧已交 · 下一步一断'],
-      ['首断确认后点门', '回主台接心脏二断']
-    ];
     ctx.beginPath();
     ctx.roundRect(x - 112, height + 4, 224, 67, 6);
     ctx.fillStyle = '#101b29';
@@ -489,14 +485,23 @@
     ctx.strokeStyle = '#34445c';
     ctx.lineWidth = 1;
     ctx.stroke();
-    if (step === 1) {
-      paintPickupStatus(ctx, room, progress, member, x, plan);
-      return;
-    }
+    paintPickupStatus(ctx, room, progress, member, x, plan);
+  }
+
+  function paintCorridorStatus(ctx, step, progress) {
+    const statuses = [
+      ['左右分路', '跟本侧坦克进通道 1'],
+      null,
+      [progress < hatchAt ? '打破两颗小蛋' : '坦克接两只幼体', '两只跟上再取近端'],
+      [progress < deliveryAt ? '按原队列步行回锅' : '小蛋已交', '保持间距，禁位移和加速'],
+      [`${pickupTime()} 取大蛋`, progress < largePickupAt ? '治疗取远端 · 坦克取近端' : '坦克带近端大蛋和幼体回锅'],
+      ['4:28 同步交大蛋', progress < deliveryAt ? '治疗和坦克到齐后听口令' : '两侧已交 · 下一步一断'],
+      ['两只首断后带怪过门', '本侧门前集合 · 回主台准备二断']
+    ];
     const [status, cue] = statuses[step];
-    const color = step === 2 ? larvaColor : step === 4 || step === 5 ? purple : room.color;
-    label(ctx, status, [x, height + 26], { color, size: 17 });
-    label(ctx, cue, [x, height + 49], { color: '#eaf1fa', size: 13 });
+    const color = step === 2 ? larvaColor : step === 4 || step === 5 ? purple : '#d5e6fa';
+    label(ctx, status, [width / 2, height + 26], { color, size: 13, boxed: true });
+    label(ctx, cue, [width / 2, height + 49], { color: '#bacbe3', size: 11 });
   }
 
   function paintLanes(ctx, step, progress, _mode, images, _basePainted, selection, healers, pickupGroups, eggOwners) {
@@ -541,105 +546,191 @@
       if (step === 6) {
         const point = project(room, portal);
         zone(ctx, point, 12, { color: purple, fill: '#9572eb71', weight: 2 });
-        label(ctx, '传送门', [point[0] - room.sign * 25, point[1] + 27], { color: purple, boxed: true, size: 10 });
-        paintRoute(ctx, room, images, [room.firstCry, [5900, 155510], portal], progress,
-          { selection: member, name: '首断后点门' });
+        label(ctx, '本侧传送门', [point[0], point[1] + 30], { color: purple, boxed: true, size: 10 });
+        const route = roomPath(room, [[room.firstCry[0] + 550, room.firstCry[1]], portal]);
+        const visited = traveledPath(route, progress);
+        trail(ctx, route.points, { color: purple, dashed: true, arrow: true, weight: 2 });
+        const follower = traveledPath(route, clamp(progress - .13)).at(-1);
+        for (const offset of [-13, 13]) {
+          actor(ctx, images['replay-kick'], [follower[0] + room.sign * 7, follower[1] + offset], { color: gold, radius: 7 });
+        }
+        paintPlayer(ctx, images, visited.at(-1), room, member?.role === 'tank' ? member : undefined, undefined, '坦克 / 两只厄鳞', 'tank');
       }
       ctx.restore();
-      paintCorridorStatus(ctx, room, step, progress, member, plan);
+      if (step === 1) paintCorridorSideStatus(ctx, room, progress, member, plan);
     }
+    if (step !== 1) paintCorridorStatus(ctx, step, progress);
     ctx.restore();
   }
 
   const fangsRoles = ['ranged', 'healer', 'ranged', 'melee', 'melee', 'melee'];
   const cutAt = .86;
+  const fangLeadAt = .42;
+  const guardAccent = '#ffc777';
+  const panelWidth = 282;
+  const singleFangWidth = panelWidth + 16;
+  const panelTop = 29;
+  const panelHeight = 225;
+  const behindTank = (room, [x, y]) => [x + 12 * room.sign, y + 7];
+  const fangMeleeOffsets = [[11, -15], [19, -2], [12, 12]];
+  const closeToTank = (room, [x, y], index) => {
+    const [dx, dy] = fangMeleeOffsets[index];
+    return [x - room.sign * dx, y + dy];
+  };
+  const fangTankRoute = room => roomPath(room, [room.guardHold, [8100, 161900], room.guardEggs]);
+  const fangViewOffset = side => side === 'east' ? width - singleFangWidth : 0;
+  const fangRooms = side => side ? rooms.filter(room => room.side === side) : rooms;
 
-  function paintPoison(ctx, [x, y], tilt, progress) {
+  function fangPanel(room) {
+    const x = room.sign < 0 ? 8 : width - panelWidth - 8;
+    const [cx, cy] = project(room, [8070, 161760]);
+    return {
+      x,
+      dx: x + panelWidth / 2 - cx * fangRoomZoom,
+      dy: panelTop + panelHeight / 2 - cy * fangRoomZoom
+    };
+  }
+
+  function withFangRoom(ctx, room, draw) {
+    const { x, dx, dy } = fangPanel(room);
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(tilt);
-    const pool = ctx.createRadialGradient(0, 0, 2, 0, 0, 32);
-    pool.addColorStop(0, '#b2ed46a8');
-    pool.addColorStop(.6, '#529c31a3');
-    pool.addColorStop(1, '#254e176e');
     ctx.beginPath();
-    ctx.ellipse(0, 0, 31, 15, 0, 0, 2 * Math.PI);
-    ctx.fillStyle = pool;
-    ctx.fill();
-    ctx.strokeStyle = '#a0e268ce';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 17 + progress * 9, 7 + progress * 5, 0, 0, 2 * Math.PI);
-    ctx.strokeStyle = '#d6f89c86';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    ctx.rect(x, panelTop, panelWidth, panelHeight);
+    ctx.clip();
+    ctx.translate(dx, dy);
+    ctx.scale(fangRoomZoom, fangRoomZoom);
+    draw();
     ctx.restore();
   }
 
-  function paintFangs(ctx, step, progress, _mode, images, _basePainted, selection) {
-    for (const room of rooms) {
-      const ownSide = selection?.side === room.side;
-      const member = ownSide ? selection : undefined;
+  function paintFangsBackdrop(ctx, _step, images, side) {
+    const viewWidth = side ? singleFangWidth : width;
+    ctx.fillStyle = '#0d1420';
+    ctx.fillRect(0, 0, viewWidth, fangsHeight);
+    ctx.save();
+    ctx.imageSmoothingQuality = 'high';
+    ctx.translate(-fangViewOffset(side), 0);
+    for (const room of fangRooms(side)) {
+      const { x } = fangPanel(room);
+      withFangRoom(ctx, room, () => {
+        const [left, top] = project(room, [room.sign < 0 ? innerEdge + roomWidth : innerEdge, centerY + roomHeight / 2]);
+        drawRoomArt(ctx, room, images, left, top, roomWidth * scale, roomHeight * scale);
+      });
+      ctx.fillStyle = '#0a142639';
+      ctx.fillRect(x, panelTop, panelWidth, panelHeight);
+      ctx.strokeStyle = '#35475c';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + .5, panelTop + .5, panelWidth - 1, panelHeight - 1);
+      label(ctx, room.label, [x + panelWidth / 2, 15], { color: room.color, size: 10, boxed: true });
+    }
+    ctx.restore();
+  }
+
+  function paintFangsStatus(ctx, step, progress, broken, center) {
+    const cue = broken ? '六线已断 · 击杀守卫再取蛋'
+      : step === 0 ? progress < fangLeadAt ? '门内接怪 · 等引毒牙倒数'
+        : progress < fangLeadAt + .44 ? '顺金线带怪 · 在蓝色标记处停' : '坦克已到位 · 守卫跟在身后'
+      : step === 1 ? '两边预拉 · 差一步先别断' : '进同一个罩 · 听口令一起断';
+    label(ctx, cue, [center, 269], { color: '#d9e9ff', size: 10, boxed: true });
+  }
+
+  function fangDestinationLabel(ctx, room, [x, y]) {
+    const { x: left, dx } = fangPanel(room);
+    const labelX = Math.max((left + 43 - dx) / fangRoomZoom,
+      Math.min((left + panelWidth - 43 - dx) / fangRoomZoom, x - 28 * room.sign));
+    const labelY = y + 28;
+    const color = '#b6e6ff';
+    trail(ctx, [[x, y + 6.5], [labelX, labelY - 7]], { color, weight: 1.25 });
+    label(ctx, '坦克停这里', [labelX, labelY], { color, size: 9, boxed: true });
+  }
+
+  function paintFangRoom(ctx, room, step, progress, images, member, broken) {
+    const [x, y] = room.breakSpot;
+    const shield = project(room, room.breakSpot);
+    // Door, egg pile and dome are schematic landmarks aligned to the rehearsal map.
+    const tankRoute = fangTankRoute(room);
+    const tankStop = tankRoute.points.at(-1);
+    const moveGuard = step === 0 ? clamp((progress - fangLeadAt) / .44) : 1;
+    const traveled = traveledPath(tankRoute, moveGuard);
+    const tankPoint = traveled.at(-1);
+    const guardPoint = behindTank(room, tankPoint);
+    const tankSelected = member?.role === 'tank';
+    ctx.save();
+    if (step === 0) ctx.globalAlpha *= .58;
+    for (const position of eggs[room.side].northSmall) {
+      egg(ctx, images['replay-egg'], worldPoint(room, position), { radius: 4.8 });
+    }
+    egg(ctx, images['replay-egg'], worldPoint(room, eggs[room.side].large[0]), { kind: 'large', radius: 6.3 });
+    ctx.restore();
+    if (step === 0) {
+      trail(ctx, tankRoute.points, { color: '#09101def', weight: 4.4 });
+      trail(ctx, tankRoute.points, { color: guardAccent, dashed: true, weight: 1.8 });
+      trail(ctx, traveled, { color: '#ffe5a8', weight: 2.05 });
+      const arrow = [.73, .84].map(at => traveledPath(tankRoute, at).at(-1));
+      trail(ctx, arrow, { color: '#ffe5a8', weight: 1.8, arrow: true });
+      if (moveGuard < 1) zone(ctx, tankStop, 4.1, { color: '#b6e6ff', fill: '#101a2c', weight: 1.85 });
+    }
+    if (step === 2) {
+      const glow = ctx.createRadialGradient(shield[0], shield[1], 1, shield[0], shield[1], 26);
+      glow.addColorStop(0, broken ? '#f6ffa878' : '#79eaa358');
+      glow.addColorStop(.8, broken ? '#5fb48586' : '#34785070');
+      glow.addColorStop(1, '#75e88d92');
+      zone(ctx, shield, 26, { color: '#93edb6', fill: glow, weight: broken ? 2.6 : 1.8 });
+      zone(ctx, shield, 21, { color: '#a9dfd8c9', dashed: true, weight: 1 });
+      label(ctx, '③ DK 罩 + 团减', [shield[0], shield[1] - 34], { color: '#b2f5cb', size: 10, boxed: true });
+    }
+    actor(ctx, images[roleIcons.tank], tankPoint, { color: tankSelected ? '#ffeb91' : room.color, radius: 5.8 });
+    actor(ctx, images['replay-add'], guardPoint, { color: '#ffa88e', radius: 6 });
+    if (step === 0) {
+      fangDestinationLabel(ctx, room, tankStop);
+      return;
+    }
+
+    const links = fangsRoles.map((role, index) => {
+      const melee = index >= 3;
+      const offset = (index % 3 - 1) * 440;
+      const direction = melee ? -1 : 1;
+      const anchor = melee ? closeToTank(room, tankStop, index - 3)
+        : project(room, [x + 2070 + offset * .15, y - 1560 + offset]);
+      const waiting = project(room, [x + direction * 940, y - direction * 400 + offset]);
+      const inside = project(room, [x + direction * 430, y - direction * 190 + offset]);
+      return { role, anchor, waiting, inside };
+    });
+    const active = links.findIndex(({ role }) => role === member?.role);
+    links.forEach(({ role, anchor, waiting, inside }, index) => {
+      const route = step === 2 ? [waiting, inside] : [anchor, waiting];
+      const move = step === 2 ? clamp((progress - .34) / (cutAt - .34)) : progress;
+      const point = traveledPath(route, move).at(-1);
+      const color = role === 'melee' ? '#f8d18b' : '#88dce7';
+      if (!broken) {
+        zone(ctx, anchor, 3, { color: fangColor, fill: '#825282ca', weight: 1 });
+        trail(ctx, [anchor, point], { color: '#16101f', weight: 3.3 });
+        trail(ctx, [anchor, point], { color: fangColor, dashed: true, weight: 1.65 });
+      }
+      if (step === 2 && !broken) trail(ctx, route, { color, arrow: true, alpha: .68, dashed: true, weight: 1.2 });
+      actor(ctx, images[roleIcons[role]], point, { color: index === active ? '#ffeb91' : color, radius: index === active ? 7 : 5.5 });
+    });
+    label(ctx, '厄鳞守卫', [guardPoint[0] + room.sign * 8, guardPoint[1] - 20], { color: '#ffb9a7', boxed: true, size: 9 });
+    label(ctx, '近战侧', project(room, [x - 1740, y + 1880]), { color: '#f8d18b', boxed: true, size: 9 });
+    label(ctx, '远程／治疗侧', project(room, [x + 1850, y - 2760]), { color: '#88dce7', boxed: true, size: 9 });
+  }
+
+  function paintFangs(ctx, step, progress, images, selection, side) {
+    const broken = step === 2 && progress >= cutAt;
+    const focus = step === 0 && selection?.role !== 'tank' ? null : selection;
+    ctx.save();
+    ctx.translate(-fangViewOffset(side), 0);
+    for (const room of fangRooms(side)) {
+      const ownSide = focus?.side === room.side;
+      const member = ownSide ? focus : undefined;
       ctx.save();
-      if (selection?.side && !ownSide) ctx.globalAlpha *= .48;
-      const [x, y] = room.breakSpot;
-      const shield = project(room, room.breakSpot);
-      const broken = step === 2 && progress >= cutAt;
-      const tankRoute = [room.guardian, [9850, 159050], [x + 1400, y + 90]].map(point => project(room, point));
-      const tankPoint = traveledPath(tankRoute, step === 0 ? progress : 1).at(-1);
-      if (step === 0) trail(ctx, tankRoute, { color: room.color, dashed: true, arrow: true, alpha: .68 });
-      const tank = member?.role === 'tank' ? member : undefined;
-      paintPlayer(ctx, images, tankPoint, room, tank, undefined, '坦克带守卫');
-      for (const position of eggs[room.side].northSmall) {
-        egg(ctx, images['replay-egg'], worldPoint(room, position), { radius: 4.2 });
-      }
-      const links = fangsRoles.map((role, index) => {
-        const melee = index >= 3;
-        const offset = (index % 3 - 1) * 440;
-        const direction = melee ? -1 : 1;
-        const anchor = project(room, [x + direction * 2070 + offset * .15, y - direction * 1560 + offset]);
-        const waiting = project(room, [x + direction * 940, y - direction * 400 + offset]);
-        const inside = project(room, [x + direction * 430, y - direction * 190 + offset]);
-        return { role, anchor, waiting, inside };
-      });
-      if (step === 1) {
-        const pool = project(room, [x + 300, y - 1870]);
-        paintPoison(ctx, pool, room.sign * .3, progress);
-        label(ctx, '避开落点，等统一口令', [pool[0], pool[1] + 24], { color: '#cfef9d', size: 10 });
-      }
-      if (step === 2) {
-        const glow = ctx.createRadialGradient(shield[0], shield[1], 1, shield[0], shield[1], 26);
-        glow.addColorStop(0, broken ? '#f6ffa878' : '#79eaa358');
-        glow.addColorStop(.8, broken ? '#5fb48586' : '#34785070');
-        glow.addColorStop(1, '#75e88d92');
-        zone(ctx, shield, 26, { color: '#93edb6', fill: glow, weight: broken ? 2.6 : 1.8 });
-        zone(ctx, shield, 21, { color: '#a9dfd8c9', dashed: true, weight: 1 });
-        label(ctx, 'DK 罩 + 灵魂链接 / 治疗大招', [shield[0] + room.sign * 5, shield[1] + 68],
-          { color: '#a0edba', size: 10, boxed: true });
-      }
-      const active = links.findIndex(({ role }) => role === member?.role);
-      links.forEach(({ role, anchor, waiting, inside }, index) => {
-        const route = step === 2 ? [waiting, inside] : [anchor, waiting];
-        const move = step === 2 ? clamp((progress - .34) / (cutAt - .34)) : step === 1 ? progress : 0;
-        const traveled = traveledPath(route, move);
-        const point = traveled.at(-1);
-        const color = role === 'melee' ? '#f8d18b' : '#88dce7';
-        if (step > 0 && !broken) {
-          zone(ctx, anchor, 3, { color: fangColor, fill: '#825282ca', weight: 1 });
-          trail(ctx, [anchor, point], { color: fangColor, dashed: true, alpha: .92, weight: 1.35 });
-        }
-        if (step === 2 && !broken) trail(ctx, route, { color, arrow: true, alpha: .68, dashed: true, weight: 1.2 });
-        if (index === active) paintPlayer(ctx, images, point, room, member);
-        else actor(ctx, images[roleIcons[role]], point, { color, radius: 5.5 });
-      });
-      label(ctx, '近战', project(room, [x - 1450, y + 1640]), { color: '#f8d18b', boxed: true, size: 10 });
-      label(ctx, '远程与治疗', project(room, [x + 1850, y - 2475]), { color: '#88dce7', boxed: true, size: 10 });
-      const instruction = broken ? '六条线已同时断开'
-        : ['靠蛋集中 · 近远两边', '拉到再走一步就断', '3:33 一起进罩断六线'][step];
-      label(ctx, instruction, project(room, [9350, 155000]), { color: room.color, boxed: true });
+      if (!side && focus?.side && !ownSide) ctx.globalAlpha *= .75;
+      withFangRoom(ctx, room, () => paintFangRoom(ctx, room, step, progress, images, member, broken));
       ctx.restore();
     }
+    const center = side ? fangViewOffset(side) + singleFangWidth / 2 : width / 2;
+    paintFangsStatus(ctx, step, progress, broken, center);
+    ctx.restore();
   }
 
   function paintCast(ctx, point, progress, color, text) {
@@ -727,9 +818,11 @@
       ctx.save();
       if (selection?.side && !ownSide) ctx.globalAlpha *= .48;
       if (step === 3) {
-        const point = project(room, room.guardian);
+        const tankPoint = project(room, room.guardHold);
+        const point = behindTank(room, tankPoint);
         paintCast(ctx, point, progress, gold, '恶意');
-        actor(ctx, images['replay-add'], point, { color: gold, radius: 11 });
+        paintPlayer(ctx, images, tankPoint, room, ownSide && selection?.role === 'tank' ? selection : undefined, undefined, '坦克稳怪', 'tank');
+        actor(ctx, images['replay-add'], point, { color: '#ffa88e', radius: 7.4 });
         label(ctx, '厄鳞守卫', [point[0], point[1] - 24], { color: gold, boxed: true });
         label(ctx, '第二次孵化前击杀', [point[0], point[1] + 54], { color: gold, boxed: true, size: 10 });
         ctx.restore();
@@ -767,10 +860,11 @@
     east: { 2: 'left', 3: 'right', 4: 'above', 5: 'left-level', 6: 'above', 7: 'right' }
   };
 
-  function overviewGroups(members) {
+  function overviewGroups(members, getPickupGroups) {
     const roster = Array.from(members);
     return rooms.map(room => {
       const spots = eggs[room.side];
+      const batches = getPickupGroups?.(room.side);
       const row = (field, key, label, caption, spot, kind = 'small') => {
         const assigned = field ? roster.filter(unit => unit.side === room.side && unit[field] === key) : [];
         return {
@@ -781,10 +875,16 @@
         };
       };
       return { room, sections: [
-        { title: '通道 1 · 首批小蛋', rows: spots.northSmall.map((spot, i) => ({
-          ...row('upper', String(i + 1), `${i + 1} 号小蛋`, `${String(i + 1).padStart(2, '0')} 号`, spot),
-          labelSide: northLabelSides[room.side][i + 1]
-        })) },
+        { title: '通道 1 · 小蛋', rows: spots.northSmall.map((spot, i) => {
+          const number = i + 1;
+          const batch = batches ? batches.findIndex(eggs => eggs.includes(number)) + 1 : 0;
+          const caption = `${String(number).padStart(2, '0')} 号${batch ? ` · ${batch}搬` : ''}`;
+          return {
+            ...row('upper', String(number), `${number} 号小蛋`, caption, spot), batch,
+            doorway: eggDoorwayGroup[room.side].includes(number),
+            labelSide: northLabelSides[room.side][number]
+          };
+        }) },
         { title: '通道 2 · 小蛋留地孵化', rows: [
           row('', '', '1 号墙边小蛋', '01 墙边', spots.wallSmall),
           row('', '', '2 号水边小蛋', '02 水边', spots.waterSmall)
@@ -882,8 +982,8 @@
     return { title, x, y, h, top, bottom, mapX, mapY, mapWidth, mapHeight, zoom, markers: positioned };
   }
 
-  function overviewMarkerLabel(ctx, { caption, kind, names, nameColor, assignedSlot, label: { x, y, w, h } }) {
-    const tint = kind === 'large' ? purple : gold;
+  function overviewMarkerLabel(ctx, { caption, kind, names, nameColor, assignedSlot, batch, label: { x, y, w, h } }) {
+    const tint = kind === 'large' ? purple : groupColors[batch - 1] ?? gold;
     const centerX = x + w / 2;
     ctx.fillStyle = kind === 'large' ? '#231e35f7' : '#101927fa';
     ctx.strokeStyle = kind === 'large' ? '#826ca5' : '#485974';
@@ -923,6 +1023,10 @@
     ctx.stroke();
 
     overviewText(ctx, `${room.label}  /  ${title}`, x + 14, y + 23, { size: 18, color: room.color, weight: 800 });
+    if (markers.some(marker => marker.doorway)) {
+      overviewText(ctx, `门口组：${eggDoorwayGroup[room.side].join('、')} 号`, x + panelWidth - 64, y + 23,
+        { color: '#adbed7', align: 'right', size: 13 });
+    }
     overviewText(ctx, `${markers.length} 颗`, x + panelWidth - 14, y + 23, { color: '#9fb4d0', align: 'right' });
     for (const { icon, radius, label, kind, labelSide } of markers) {
       const [ix, iy] = icon;
@@ -949,33 +1053,116 @@
     ctx.fillRect(0, 0, overviewWidth, overviewHeight);
     ctx.fillStyle = '#e3bd70';
     ctx.fillRect(24, 20, 4, 29);
-    overviewText(ctx, 'M8 乌拉特克  /  P2 背蛋总览', 37, 34, { size: 27, weight: 800 });
+    overviewText(ctx, 'M8 乌拉特克  /  P2 搬运批次图', 37, 34, { size: 27, weight: 800 });
     overviewText(ctx, '先交通道 1 的小蛋  →  换通道后折返拿远端大蛋  →  同侧两颗大蛋一起交', 22, 58, {
       color: '#acc3e7', size: 14
     });
     for (const group of groups) {
       for (const panel of overviewLayout(group).panels) paintOverviewCrop(ctx, images, group.room, panel);
     }
-    overviewText(ctx, '局部等比放大。小蛋沿用示例位置，大蛋为拾取点估位；仅文字避让。', 24, 790,
+    overviewText(ctx, '门口组按原批次拾取。小蛋沿用示例位置，大蛋为拾取点估位。', 24, 790,
       { color: '#8fa3bf', size: 12, weight: 500 });
+  }
+
+  const fangDetailWidth = 1200;
+  const fangDetailHeight = 620;
+
+  function fangDetailLayout() {
+    return rooms.map((room, index) => {
+      const x = 24 + index * 587, y = 99, w = 565, h = 408, header = 40;
+      const focus = project(room, [7900, 161850]);
+      const zoom = 4.3;
+      const point = ([px, py]) => [x + w / 2 + (px - focus[0]) * zoom, y + (h + header) / 2 + (py - focus[1]) * zoom];
+      const left = room.sign < 0 ? innerEdge + roomWidth : innerEdge;
+      const map = point(project(room, [left, centerY + roomHeight / 2]));
+      const path = fangTankRoute(room).points;
+      const stop = path.at(-1);
+      const landmarks = [
+        { label: '① 门内接怪', at: point(path[0]), offset: [17 * room.sign, 41], color: '#e4ecf9' },
+        { label: '② 坦克停点', at: point(stop), offset: [-69 * room.sign, 43], color: '#a1e2ff' },
+        { label: '守卫停点', at: point(behindTank(room, stop)), offset: [92 * room.sign, -37], color: '#ffb29d' }
+      ];
+      return { room, x, y, w, h, header, map, zoom, route: path.map(point), landmarks,
+        eggPoints: eggs[room.side].northSmall.map(world => point(worldPoint(room, world))) };
+    });
+  }
+
+  function paintFangDetail(ctx, images) {
+    ctx.fillStyle = '#0d1421';
+    ctx.fillRect(0, 0, fangDetailWidth, fangDetailHeight);
+    ctx.fillStyle = '#e8bd77';
+    ctx.fillRect(24, 21, 4, 42);
+    overviewText(ctx, 'P2  第 03 步  /  厄鳞守卫带位', 38, 34, { size: 29, weight: 800 });
+    overviewText(ctx, '通道 1 · 左右两侧局部放大', 38, 66, { size: 17, color: '#b1c7e5' });
+
+    for (const { room, x, y, w, h, header, map, zoom, route, landmarks, eggPoints } of fangDetailLayout()) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 10);
+      ctx.clip();
+      ctx.fillStyle = '#111b29';
+      ctx.fillRect(x, y, w, h);
+      drawRoomArt(ctx, room, images, ...map, roomWidth * scale * zoom, roomHeight * scale * zoom);
+      ctx.fillStyle = '#0b162b43';
+      ctx.fillRect(x, y + header, w, h - header);
+      ctx.fillStyle = '#152032';
+      ctx.fillRect(x, y, w, header);
+      ctx.fillStyle = room.color;
+      ctx.fillRect(x, y, w, 2);
+      overviewText(ctx, room.label, x + 13, y + 21, { size: 18, weight: 780, color: room.color });
+      overviewText(ctx, '通道 1 · 蛋堆侧', x + w - 13, y + 21, { size: 13, align: 'right', color: '#b5c5df' });
+
+      for (const point of eggPoints) egg(ctx, images['replay-egg'], point, { radius: 10 });
+      trail(ctx, route, { color: '#151b29', weight: 9 });
+      trail(ctx, route, { color: guardAccent, weight: 4.5, arrow: true });
+      for (const { at, offset, label: title, color } of landmarks) {
+        const [px, py] = at;
+        const [tx, ty] = [px + offset[0], py + offset[1]];
+        const leaderStart = [px, py + (offset[1] < 0 ? -9 : 9)];
+        trail(ctx, [leaderStart, [tx, ty]], { color, weight: 1.4 });
+        zone(ctx, at, 5.2, { color, fill: '#111c2c', weight: 2.7 });
+        label(ctx, title, [tx, ty], { color, size: 16, boxed: true });
+      }
+      ctx.restore();
+      ctx.beginPath();
+      ctx.roundRect(x + .5, y + .5, w - 1, h - 1, 10);
+      ctx.strokeStyle = '#3d516c';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    overviewText(ctx, '路线', 24, 542, { size: 17, weight: 780, color: guardAccent });
+    overviewText(ctx, '门内接怪 → 引毒牙倒数开始带 → 到蛋堆侧停下，守卫留在坦克身后。', 79, 542, { size: 17 });
+    overviewText(ctx, '站位', 24, 573, { size: 17, weight: 780, color: '#a1e2ff' });
+    overviewText(ctx, '近战贴坦克一起走；远程和治疗留门口侧。图上的小标记中心就是停点。', 79, 573, { size: 17 });
+    overviewText(ctx, '站位沿用战术演练示意，不代表实战精确距离。', 24, 602, { size: 13, color: '#94a9c4', weight: 500 });
   }
 
   window.M8_P2_EGG_OVERVIEW = { width: overviewWidth, height: overviewHeight, images: [...art, 'replay-egg'],
     groups: overviewGroups, layout: overviewLayout, paint: paintOverview };
+  window.M8_P2_FANG_DETAIL = { width: fangDetailWidth, height: fangDetailHeight, images: [...art, 'replay-egg'],
+    layout: fangDetailLayout, paint: paintFangDetail };
 
   function painter(paint, images) {
     return { width, height, images: [...art, ...images], ownsBackdrop: true, continuous: true,
       baseKey: () => 0, paintBase: paintBackdrop, paint };
   }
 
+  function fangPainter(side) {
+    const paint = (ctx, step, progress, _mode, images, _basePainted, selection) => paintFangs(ctx, step, progress, images, selection, side);
+    return { ...painter(paint, ['replay-egg', 'replay-add', ...routeIcons]), width: side ? singleFangWidth : width,
+      height: fangsHeight, renderScale: 4, paintBase: (ctx, step, images) => paintFangsBackdrop(ctx, step, images, side) };
+  }
+
   window.M8_P2_MAPS = {
     eggPositions: eggs,
     eggPickupGroups,
+    eggDoorwayGroup,
     healerPlan,
-    lanes: { ...painter(paintLanes, ['replay-egg', 'replay-add', ...routeIcons]),
+    lanes: { ...painter(paintLanes, ['replay-egg', 'replay-add', 'replay-kick', ...routeIcons]),
       width: corridorWidth, height: corridorHeight, paintBase: paintCorridorBackdrop, showsEggPositions: true },
-    fangs: painter(paintFangs, ['replay-egg', ...routeIcons]),
-    kicks: { ...painter(paintKicks, ['replay-kick', 'replay-add', 'replay-arena', 'replay-boss']),
+    fangs: { ...fangPainter(), views: { west: fangPainter('west'), east: fangPainter('east') } },
+    kicks: { ...painter(paintKicks, ['replay-kick', 'replay-add', 'replay-arena', 'replay-boss', 'role-tank']),
       paintBase: paintKicksBackdrop, baseKey: step => step === 2 || step === 4 ? 2 : 0 }
   };
 })();

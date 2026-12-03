@@ -32,6 +32,22 @@ test('the three task sections include all seven lessons without relabeling or re
   assert.ok(phaseAt('support') < phaseAt('platform'));
 });
 
+test('all phases share a map focus strip without promising a player marker on a generic map', () => {
+  const { clips, tools: { mapFocusInfo } } = fixture();
+  const clip = scene => clips.find(item => item.scene === scene);
+  const melee = { role: 'melee', side: 'west', name: 'Melee' };
+  const tank = { role: 'tank', side: 'east', name: 'Tank' };
+  assert.equal(mapFocusInfo(clip('p1carry'), 0, melee, true).note, '仅高亮此角色');
+  assert.equal(mapFocusInfo(clip('fangs'), 0, melee).name, '坦克视图');
+  assert.equal(mapFocusInfo(clip('fangs'), 0, tank).name, 'Tank');
+  assert.equal(mapFocusInfo(clip('fangs'), 1, melee).note, '西侧 · 看本侧分工');
+  assert.equal(mapFocusInfo(clip('lanes'), 0, null).name, '双侧总览');
+  for (const scene of ['relay', 'support', 'platform']) {
+    assert.equal(mapFocusInfo(clip(scene), 0, melee).kind, 'tactical');
+    assert.equal(mapFocusInfo(clip(scene), 0, melee).name, '全团视角');
+  }
+});
+
 test('personal playback skips only the unused P1 steps', () => {
   const { clips, flow, tools: { forPersonalScene, stepInOrder, mergedP1Circle } } = fixture();
   for (const last of [11, 12]) {
@@ -87,6 +103,40 @@ test('P2 hands off the first eggs before channel two, and filters pickup by the 
   assert.deepEqual(filtered.filter(item => item.clip !== clip), flow.filter(item => item.clip !== clip));
   assert.deepEqual(Array.from(filtered.filter(item => item.clip === clip), item => item.step), [...left.order]);
   assert.equal(stepInOrder(left.order, 4), 5);
+});
+
+test('one P2 sidebar follows playback order and keeps all P2.5 choices accessible', () => {
+  const { clips, flow, tasks, tools } = fixture();
+  const p2 = flow.filter(({ clip }) => clip.phase === 'P2');
+  const groups = tools.sidebarGroups(clips, 'P2', p2);
+  assert.deepEqual(Array.from(groups, group => [group.title, group.steps.length]), [
+    ['进场断线', 5], ['搬蛋交付', 5], ['打断回场', 5], ['P2.5 过场', 6]
+  ]);
+  const visibleP2 = Array.from(groups.slice(0, 3).flatMap(group => group.steps));
+  assert.deepEqual(visibleP2.map(({ clip, step }) => `${clip.scene}/${step}`), Array.from(p2, ({ clip, step }) => `${clip.scene}/${step}`));
+  assert.deepEqual(visibleP2.map(({ sequenceIndex }) => sequenceIndex), Array.from(p2, (_, index) => index));
+  assert.deepEqual(Array.from(groups.at(-1).steps, ({ clip, step }) => `${clip.scene}/${step}`), [
+    'relay/0', 'relay/1', 'relay/2', 'support/0', 'support/1', 'support/2'
+  ]);
+
+  const drill = tasks.p2Drill({ side: 'west', upper: '2', lower: 'none' });
+  const personal = tools.forPersonalScene(p2, 'lanes', drill);
+  const personalGroups = tools.sidebarGroups(clips, 'P2', personal);
+  assert.equal(personalGroups[1].steps.length, 4);
+  assert.equal(personalGroups[0].steps[0].title, '左组 · 上楼后右拐');
+  assert.equal(personalGroups[2].steps[0].sequenceIndex, 9);
+});
+
+test('P1 and P3 keep their existing step order in the same sidebar', () => {
+  const { clips, tools } = fixture();
+  const [p1] = tools.sidebarGroups(clips, 'P1', []);
+  const [p3] = tools.sidebarGroups(clips, 'P3', []);
+  assert.equal(p1.steps.length, 12);
+  assert.deepEqual(Array.from(p3.steps, item => item.step), [3, 4, 0, 1, 2]);
+  const personal = { order: [1, 4, 7, 10], cues: [{ title: '打破蛋壳' }] };
+  const [focused] = tools.sidebarGroups(clips, 'P1', [], personal);
+  assert.deepEqual(Array.from(focused.steps, item => item.step), personal.order);
+  assert.equal(focused.steps[0].title, '打破蛋壳');
 });
 
 test('the final frame holds for three real seconds at every playback speed', () => {

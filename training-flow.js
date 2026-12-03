@@ -1,7 +1,47 @@
 (() => {
   const taskSections = Object.freeze(['P1', 'P2', 'P3']);
   const taskSection = phase => phase === 'P2.5' ? 'P2' : phase;
+  function mapFocusInfo(clip, step, member, onP1Map = false) {
+    const personal = note => ({ kind: 'personal', name: member.name, note });
+    const tactical = (name, note) => ({ kind: 'tactical', name, note });
+    if (clip.scene === 'p1carry') return member ? personal(onP1Map ? '仅高亮此角色' : '本步无固定站位') : null;
+    const hasSide = member?.side === 'west' || member?.side === 'east';
+    if (clip.scene === 'fangs' && step === 0) {
+      return hasSide && member.role === 'tank' ? personal('金边是你 · 只显示坦克与守卫') : tactical('坦克视图', '只显示坦克与守卫');
+    }
+    if (clip.phase === 'P2') {
+      if (!hasSide) return tactical('双侧总览', '东西两侧分开走位');
+      const side = member.side === 'west' ? '西侧' : '东侧';
+      return personal(`${side} · 看本侧${clip.scene === 'kicks' ? '打断目标' : '分工'}`);
+    }
+    return tactical('全团视角', '示意岗位和走位，不标个人位置');
+  }
   const sectionTasks = (library, section) => library.filter(clip => taskSection(clip.phase) === section);
+  const p2Navigation = [
+    ['entry', '进场断线', 'lanes', 0],
+    ['eggs', '搬蛋交付', 'lanes', 1],
+    ['return', '打断回场', 'kicks', 0]
+  ];
+
+  function sidebarGroups(library, phase, p2Entries, p1Drill) {
+    const clips = sectionTasks(library, phase);
+    const clipSteps = (clip, drill) => (drill?.order ?? clip.step_order ?? clip.beats.map((_, step) => step))
+      .map((step, index) => ({ clip, step, title: drill?.cues[index]?.title }));
+    if (phase !== 'P2') return clips.map(clip => ({
+      id: clip.scene, title: clip.title, steps: clipSteps(clip, clip.scene === 'p1carry' ? p1Drill : null)
+    }));
+
+    const groups = p2Navigation.map(([id, title]) => ({ id, title, steps: [] }));
+    let group = groups[0];
+    for (const [sequenceIndex, entry] of p2Entries.entries()) {
+      const boundary = p2Navigation.findIndex(([, , scene, step]) => entry.clip.scene === scene && entry.step === step);
+      if (boundary >= 0) group = groups[boundary];
+      group.steps.push({ ...entry, sequenceIndex });
+    }
+    const transition = clips.filter(clip => clip.phase === 'P2.5');
+    if (transition.length) groups.push({ id: 'p25', title: 'P2.5 过场', steps: transition.flatMap(clip => clipSteps(clip)) });
+    return groups.filter(({ steps }) => steps.length);
+  }
 
   function forPersonalScene(entries, scene, drill) {
     if (!drill) return entries;
@@ -37,24 +77,32 @@
   }
   const guide = 'https://www.bilibili.com/video/BV1NT11zNEBP/?p=2';
   const p2 = [
-    ['lanes', 1, '', '上楼梯，左右分路', '左 1/2 队上楼后右拐，右 3/4 队上楼后左拐。跟本侧队伍进通道 1。', '进楼梯时看本侧坦克。', 4300, 36],
-    ['kicks', 4, '', '打断厄鳞守卫的「恶意」', '进门直接打守卫和指定蛋壳，在第二次孵化前击杀守卫。提前安排一个人盯本侧「恶意」。', '守卫打断与后续大怪的三轮打断分开排。', 4200, 255],
-    ['fangs', 1, '', '坦克带守卫，近战远程分站', '坦克带守卫靠本侧约定的蛋位。近战和远程分站集合点两边，留出向内靠的空间。', '连线点名后先站稳，控制和守卫打断照常。', 4500, 246],
-    ['fangs', 2, '', '先预拉到差一步断线', '被点的人小步避水，把线拉到再走一步就断的距离，先保持住。坦克稳定守卫，治疗抬满。', '预先踩稳断线点两侧，等团减盖好再动最后一步。', 3800, 270],
-    ['fangs', 3, '3:33', '同侧六线进罩同断', '近战和远程从两边进同一集合点，在 DK 罩和预排团减覆盖下，六条线听一次口令断掉。', '3:33 是攻略实战的参考。治疗按本侧分工交技能，断完离开毒水。', 4300, 278],
+    ['lanes', 1, '', '上楼分路，门内接守卫', '西侧（左 1/2 队）上楼右拐，东侧（右 3/4 队）上楼左拐。各跟本侧坦克，坦克在通道 1 门内接厄鳞守卫。', '先在进门侧的近端蛋位停，不直接冲到房间最深处。', 4300, 324],
+    ['kicks', 4, '', '门内稳怪，安排「恶意」打断', '坦克停在门内近端，先稳住守卫。近战从守卫侧打怪、顺劈附近蛋壳；远程和治疗站同一房间较靠门口的一侧。指定打断手盯本侧「恶意」。', '这是守卫的打断，和交大蛋后的「痛苦哀嚎」分开。守卫要在第二次孵化前击杀。', 4200, 324],
+    ['fangs', 1, '', '近战引毒牙，坦克再带向蛋堆', '① 各侧先在门内稳住守卫，近战和坦克站一起准备引毒牙。② 引毒牙倒数时，坦克把守卫带向深处的小蛋堆，近战贴着坦克跟进；远程与治疗留门口侧。', '两边之间留一段空地作为同断点。视频约 5:38 开始带、5:42 已到蛋堆侧，别等到出线后才起步。', 6500, 324],
+    ['fangs', 2, '', '坦克停蛋堆侧，两边预拉', '守卫到蛋堆侧后停住，给中间的断线点留空。近战从蛋堆侧、远程从门口侧，小步躲水，把各自的线预拉到差一步就断。', '没有断线口令先别迈最后一步。治疗抬满，坦克不把守卫拉穿等待的人群。', 4300, 339],
+    ['fangs', 3, '3:33', '近远两边进罩，同侧六线一起断', '③ DK 罩和预排团减落在两拨人中间。六个点名从两侧往同一个罩靠，听口令一起迈最后一步。坦克看住蛋堆侧的守卫，避免拖着它穿过人群。', '实战片约开怪 3:33 同断。断完避开毒水，补死守卫；守卫倒下后才按批次取小蛋。罩的画面尺寸非实战距离。', 5100, 278],
     ['lanes', 2, '', '通道 1 小蛋分组依次拿', '两边按各自的蛋位分组。等前组捡到后，下一组才进蛋位。取蛋后保持各自左右队列。', '背蛋后保持步行，禁位移、加速和换道。先留远端大蛋。', 6500, 52],
     ['lanes', 4, '', '小蛋按原队列交到门口坩埚', '背蛋手保持间距回门口交小蛋，掉血时开自保。远端大蛋由治疗负责，先护送大团到坩埚房。', '另一位治疗站门口照看经过的背蛋手。交完小蛋由坦克接幼体。', 6500, 108],
-    ['lanes', 3, '', '通道 2：两颗小蛋打破后留地孵化', '打破墙边 1 号、水边 2 号小蛋的护盾，留在原地孵化。本侧坦克接稳幼体，准备取 3 号近端大蛋。', '坦克取蛋后把幼体一起带回坩埚房。远端大蛋手从坩埚房折返通道 1。', 4500, 146],
-    ['lanes', 5, '4:11', '双路取大蛋', '开怪约 4:11，本侧坦克在通道 2 取 3 号近端大蛋，连同幼体一起带回坩埚房。治疗从通道 1 取远端大蛋，也回本侧坩埚。', '听口令并看蛋壳进度。背蛋时沿各自路线步行，禁位移和加速。', 6200, 150],
+    ['lanes', 3, '', '通道 2：两颗小蛋打破后留地孵化', '打破墙边 1 号、水边 2 号小蛋的护盾，留在原地孵化。按本团分工，坦克留在两颗小蛋与 3 号近端大蛋之间，等幼体出来接稳。', '另一位大蛋手折返通道 1。坦克确认两只幼体跟上，听取蛋口令再离开。', 4500, 146],
+    ['lanes', 5, '4:11', '坦克接两幼体，再取近端大蛋', '开怪约 4:11，本侧坦克取通道 2 的 3 号近端大蛋，沿通道 2 原路带两只幼体回本侧坩埚。治疗从通道 1 取远端大蛋。', '双方从不同通道回锅。背蛋全程步行，不开加速或位移；到锅先报到，不提前交。', 6200, 150],
     ['lanes', 6, '4:28', '两边同一口令交大蛋', '开怪约 4:28，两边听同一口令各交本侧两颗大蛋。交后立刻让开落地范围并找自己负责的大怪。', '交之前每侧两位大蛋手报到。尽量同一时刻交，方便四只大怪对齐打断。', 6800, 175],
     ['kicks', 1, '', '按标记认领大怪和轮次', '全团四只大怪，每侧指定人给两只怪上标记。每只至少三位打断手，提前认标记和一、二、三断。', '打断与备断按标记沟通。坦克稳住两只并把正面朝外。', 3500, 192],
-    ['kicks', 2, '', '一断：交蛋后，门口打断', '交蛋出怪后，一断接自己那只大怪的「痛苦哀嚎」。打断确认后点门回主平台。', '先让坦克接稳，再跟队走传送门。', 4300, 225],
-    ['lanes', 7, '', '首断后走传送门回中场', '两只首断确认后走本侧传送门。坦克把怪带到主台并朝外，准备心脏和第二轮打断。', '回场留出安全站位和打断距离。', 5800, 228],
+    ['kicks', 2, '', '一断：交蛋后，门口打断', '交大蛋后，坦克在本侧坩埚房先接稳两只厄鳞。两位一断各盯自己标记的「痛苦哀嚎」。', '两只都报首断成功再过门，不在读条中把怪拖远。', 4300, 225],
+    ['lanes', 7, '', '两只首断后，坦克带怪过门', '本侧两只都已首断，坦克领着两只厄鳞走本侧传送门回主台。落地先稳怪、给大团留打心脏的位置，二断仍跟原标记。', '门口箭头只画到传送点，不代表步行跨水。回场后先留意背后来波。', 5800, 228],
     ['kicks', 3, '', '二断：心脏出现，躲背后波', '烈毒之心出现时，二断接指定大怪的读条。全团躲背后来波，保持打断距离再转火心脏。', '没被安排打断的人专心走位和打心脏，备断先保目标。', 4200, 234],
     ['kicks', 5, '', '三断：易伤剩 5 秒，躲侧波', '心脏易伤剩约 5 秒时，三断盯指定大怪读条，同时躲左或右侧来的波。', '倒计时用来提醒，出手以读条为准。随后准备 P2.5。', 4400, 245]
   ];
   const index = new Map(p2.map((beat, position) => [beat.slice(0, 2).join('/'), { beat, position }]));
   const entry = (scene, step) => index.get(`${scene}/${step}`);
+  const tankEvidence = {
+    'lanes/1': '5:24 · 过门接守卫',
+    'kicks/4': '5:24 · 守卫停在进门侧',
+    'fangs/1': '5:24 · 门内接怪，看引毒牙时怎么带',
+    'fangs/2': '5:39 · 守卫往蛋堆走，两侧开始拉线',
+    'fangs/3': '4:38 · 同断实战，后面有进罩示意图',
+    'lanes/7': '3:48 · 首断后点门回主台'
+  };
   window.M8_P2_PLAN = {
     time: (scene, step) => entry(scene, step)?.beat[2],
     order: (scene, step) => entry(scene, step)?.position
@@ -81,7 +129,7 @@
     for (const scene of ['lanes', 'fangs', 'kicks']) {
       const clip = clips.get(scene);
       clip.step_order = p2.filter(beat => beat[0] === scene).map(beat => beat[1] - 1);
-      clip.source = '打法与参考时间来自星智的 P2 攻略。场地用现有回放坐标演示，个人蛋号以团内分工为准。';
+      clip.source = '打法与参考时间来自星智的 P2 攻略。坦克站点、箭头和罩半径是依照视频顺序投到现有底图的演练示意，不是视频逐帧坐标；近端蛋分配沿用本团方案。';
     }
     const platform = clips.get('platform');
     platform.title = '四个平台：收怪、进罩和摆波';
@@ -172,10 +220,18 @@
         note.textContent = cue?.beat[2] ? `攻略实战 · 开怪 ${cue.beat[2]}` : '';
         note.hidden = !note.textContent;
         if (cue) link.href = guide + '&t=' + cue.beat[7];
+        const evidence = document.getElementById('p2-tank-evidence');
+        const description = tankEvidence[`${clip.scene}/${step + 1}`];
+        evidence.hidden = !description;
+        if (description) {
+          const jump = evidence.querySelector('a');
+          jump.textContent = `看星智视频 ${description}`;
+          jump.href = link.href;
+        }
         document.getElementById('p2-references').hidden = !cue;
       }
     };
   }
 
-  window.M8TrainingFlow = { prepare, mount, taskSections, taskSection, sectionTasks, forPersonalScene, stepInOrder, mergedP1Circle, advanceStepClock };
+  window.M8TrainingFlow = { prepare, mount, taskSections, taskSection, sectionTasks, sidebarGroups, forPersonalScene, stepInOrder, mergedP1Circle, advanceStepClock, mapFocusInfo };
 })();

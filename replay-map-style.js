@@ -16,6 +16,7 @@
   const classRoot = globalThis.location?.pathname.startsWith('/training/') ? '../m8-review/dist/assets/' : 'm8-review/dist/assets/';
   const webpClasses = new Set(['DemonHunter', 'Druid', 'Hunter', 'Mage', 'Rogue', 'Warlock']);
   const classIcon = key => Object.hasOwn(colors, key) ? 'raid-class-' + key.toLowerCase() : undefined;
+  const specAsset = id => Number.isSafeInteger(id) && id > 0 ? classRoot + 'spec-' + id + '.jpg' : undefined;
   const classImages = Object.keys(colors).map(classIcon);
   for (const key of Object.keys(colors)) {
     art[classIcon(key)] = classRoot + 'class-' + key.toLowerCase() + (webpClasses.has(key) ? '.webp' : '.jpg');
@@ -26,20 +27,20 @@
     ctx.arc(x, y, radius, 0, 2 * Math.PI);
   }
 
-  function label(ctx, text, [x, y], { color = '#e7edf8', size = 11, boxed = false } = {}) {
+  function label(ctx, text, [x, y], { color = '#e7edf8', size = 11, boxed = false, compact = false } = {}) {
     ctx.save();
-    ctx.font = `700 ${size}px ${font}`;
+    ctx.font = `${compact ? 650 : 700} ${size}px ${font}`;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
     if (boxed) {
-      const halfWidth = ctx.measureText(text).width / 2 + 6;
-      const halfHeight = size / 2 + 3;
+      const halfWidth = ctx.measureText(text).width / 2 + (compact ? 4.5 : 6);
+      const halfHeight = size / 2 + (compact ? 2 : 3);
       ctx.beginPath();
       ctx.roundRect(x - halfWidth, y - halfHeight, halfWidth * 2, halfHeight * 2, 4);
-      ctx.fillStyle = '#111a2aed';
+      ctx.fillStyle = compact ? '#101929ed' : '#111a2aed';
       ctx.fill();
-      ctx.strokeStyle = '#465575';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = compact ? '#506782a8' : '#465575';
+      ctx.lineWidth = compact ? .7 : 1;
       ctx.stroke();
     } else {
       ctx.lineWidth = 2.5;
@@ -51,6 +52,8 @@
     ctx.fillText(text, x, y);
     ctx.restore();
   }
+
+  const mapLabel = (ctx, text, point, style) => label(ctx, text, point, { compact: true, ...style });
 
   function portrait(ctx, image, [x, y], radius) {
     if (!image?.naturalWidth || radius <= 0) return;
@@ -153,5 +156,5 @@
     ctx.restore();
   }
 
-  window.M8_TACTICAL_REPLAY = Object.freeze({ art, colors, classIcon, classImages, eggColors, actor, egg: groundEgg, label, trail, zone });
+  window.M8_TACTICAL_REPLAY = Object.freeze({ art, colors, classIcon, specAsset, classImages, eggColors, actor, egg: groundEgg, label, mapLabel, trail, zone });
 })();

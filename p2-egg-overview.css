@@ -81,6 +81,20 @@
   pointer-events: none;
 }
 
+.p2-overview-doorway-title {
+  position: absolute;
+  z-index: 1;
+  padding: 2px 5px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border-radius: 4px;
+  background: #111b29e6;
+  color: #e5edf7;
+  font-size: clamp(8px, 2.2cqw, 13px);
+  font-weight: 750;
+  pointer-events: none;
+}
+
 .p2-overview-leader {
   position: absolute;
   z-index: 1;

@@ -107,33 +107,49 @@
 .step-personal strong { color: #b6d2ff; }
 .step-personal p { margin: 4px 0 0; }
 
-#p2-step-sections {
-  display: flex;
-  gap: 4px;
-  margin-top: 12px;
+.lesson-nav-context {
+  margin: 0 2px 7px;
+  color: var(--replay-muted, #b8cce8);
+  font-size: .8rem;
 }
 
-#p2-step-sections[hidden], .p2-egg-order[hidden] { display: none; }
+.lesson-groups { display: grid; gap: 5px; }
+.lesson-group { min-width: 0; }
+.lesson-group-title { margin: 0; font-size: .875rem; color: var(--replay-accent, #c6d6ef); }
+.lesson-group-title:not(:has(button)) { padding: 3px 5px 7px; }
 
-#p2-step-sections button {
-  flex: 1;
-  min-height: 32px;
-  padding: 3px 4px;
-  border: 1px solid #435471;
-  border-radius: 5px;
-  background: #1c293b;
-  color: #c6d6ef;
-  font-size: .81rem;
+.lesson-group-toggle {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 8px;
+  align-items: center;
+  gap: 7px;
+  min-height: 37px;
+  padding: 5px 9px;
+  text-align: start;
+  border: 1px solid var(--replay-line, #435471);
+  border-radius: 6px;
+  background: var(--replay-raised, #1c293b);
+  color: var(--replay-ink, #e8edf8);
+  font: inherit;
   font-weight: 700;
 }
 
-#p2-step-sections button[aria-pressed="true"] {
-  border-color: #a9c8f8;
-  background: #a9c8f8;
-  color: #102443;
+.lesson-group-toggle::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
 }
 
-#p2-step-sections + .step-rail { margin-top: 6px; padding-top: 0; border-top: 0; }
+.lesson-group-toggle:hover { border-color: #6f90bf; }
+.lesson-group[data-active="true"] .lesson-group-toggle { background: #253653; border-color: #536f9a; color: #e1edff; }
+.lesson-group-toggle[aria-expanded="true"]::after { transform: translateY(-1px) rotate(45deg); }
+.lesson-group-count { color: var(--replay-muted, #b8cce8); font: .75rem var(--number); white-space: nowrap; }
+.lesson-group-title:has(button) + .step-rail { margin: 5px 0 4px 5px; padding-inline-start: 6px; border-inline-start: 1px solid #435471; }
+.lesson-nav-context[hidden], .lesson-group .step-rail[hidden], .p2-egg-order[hidden] { display: none; }
 
 .p2-egg-order {
   display: grid;

@@ -9,13 +9,15 @@ const library = JSON.parse(index.match(/window\.M8_LIBRARY = (.*);/)[1]);
 const { carryLayout: layout } = library;
 const slots = new Map(layout.positions.map(position => [position.id, position]));
 
-function loadSite(storage = new Map(), published) {
+function loadSite(storage = new Map(), published, withDraft = false) {
   const window = { M8_PUBLISHED_P1_ROSTER: published };
   const context = vm.createContext({ window, localStorage: {
     getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value)
   } });
-  for (const file of ['personal-roster.js', 'personal-tasks.js']) {
+  const files = ['personal-roster.js', 'personal-tasks.js'];
+  if (withDraft) files.unshift('p2-roster-draft.js');
+  for (const file of files) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), context, { filename: file });
   }
   return { roster: window.M8PersonalRoster, tasks: window.M8PersonalTasks };
@@ -263,7 +265,7 @@ test('saved P1 and P2 roster choices survive migration and legacy floor eggs are
   assert.equal(storage.get(key + '-before-p2-lineup'), raw);
 });
 
-function verifyTouchDrag({ selector, source, startingZone, target, canDrop }) {
+function verifyTouchDrag({ selector, source, startingZone, target, canDrop, inDialog = false }) {
   const { tasks } = loadSite();
   const handlers = new Map();
   const badge = {};
@@ -272,7 +274,7 @@ function verifyTouchDrag({ selector, source, startingZone, target, canDrop }) {
   let capture;
   let hovered = startingZone;
   const doc = {
-    body: { append: ghost => ghosts.add(ghost) },
+    body: { append: ghost => { assert.equal(inDialog, false); ghosts.add(ghost); } },
     elementFromPoint: () => ({ closest(actual) { assert.equal(actual, selector); return hovered; } }),
     createElement: () => ({
       style: {}, setAttribute() {},
@@ -280,6 +282,7 @@ function verifyTouchDrag({ selector, source, startingZone, target, canDrop }) {
       remove() { ghosts.delete(this); }
     })
   };
+  const ghostHost = inDialog ? { append: ghost => ghosts.add(ghost) } : undefined;
   const control = {
     ownerDocument: doc,
     addEventListener: (type, handler) => handlers.set(type, handler),
@@ -287,7 +290,7 @@ function verifyTouchDrag({ selector, source, startingZone, target, canDrop }) {
     querySelector: () => ({ cloneNode: () => badge })
   };
   tasks.enableRosterDrag(control, source, { contains: el => el === startingZone || el === target }, {
-    selector, canDrop, commit: zone => commits.push(zone)
+    selector, canDrop, commit: zone => commits.push(zone), ghostHost
   });
   const pointer = (type, x = 10, y = 10) => handlers.get(type)({
     isPrimary: true, button: 0, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y,
@@ -341,6 +344,249 @@ test('touching a P2 name can drag into the other group, but not the current grou
     selector: '[data-p2-side]', source: { dataset: {} }, startingZone: { dataset: { p2Side: 'west' } },
     target: { dataset: { p2Side: 'east' } }, canDrop: zone => zone.dataset.p2Side !== 'west'
   });
+});
+
+test('an empty P2 bench accepts a drag from an active group', () => {
+  verifyTouchDrag({
+    selector: '[data-p2-side]', source: { dataset: {} }, startingZone: { dataset: { p2Side: 'west' } },
+    target: { dataset: { p2Side: 'bench' } }, canDrop: zone => zone.dataset.p2Side !== 'west'
+  });
+});
+
+test('the P2 egg order dialog highlights the target and keeps the drag ghost inside the modal', () => {
+  const { tasks } = loadSite();
+  const unit = { side: 'west', upper: '' };
+  verifyTouchDrag({
+    selector: '[data-p2-egg-drop]', source: { dataset: {} }, inDialog: true,
+    startingZone: { dataset: { p2EggDrop: 'clear', orderSide: 'west' } },
+    target: { dataset: { p2EggDrop: 'spot', orderSide: 'west', orderEgg: '2' } },
+    canDrop: zone => Boolean(tasks.p2EggDropPlan(unit, zone.dataset, 0))
+  });
+});
+
+test('egg drags distinguish swapping a spot, changing only the batch and clearing a small egg', () => {
+  const { tasks } = loadSite();
+  const unit = { side: 'west', upper: '3', lower: 'large' };
+  const drop = (destination, carrier = unit) => tasks.p2EggDropPlan(carrier, { orderSide: 'west', ...destination }, 1);
+  const spot = { p2EggDrop: 'spot', orderEgg: '5' };
+  const batch = { p2EggDrop: 'batch', orderBatch: '2' };
+  const clear = { p2EggDrop: 'clear' };
+  assert.deepEqual({ ...drop(spot) }, { egg: '5', batch: null });
+  assert.deepEqual({ ...drop(batch) }, { egg: '3', batch: '2' });
+  assert.deepEqual({ ...drop(clear) }, { egg: '', batch: '' });
+  assert.equal(drop({ ...spot, orderSide: 'east' }), null);
+  assert.equal(drop({ ...spot, orderEgg: '3' }), null);
+  assert.equal(drop({ ...batch, orderBatch: '1' }), null);
+  assert.equal(drop(batch, { ...unit, upper: '' }), null);
+  assert.equal(drop(spot, { ...unit, upper: 'large' }), null);
+  assert.equal(drop(spot, { ...unit, p2Status: 'bench' }), null);
+});
+
+test('the P2 bench persists without losing group, eggs, kick or other phases', () => {
+  const storage = new Map();
+  const { roster, tasks } = loadSite(storage);
+  const { members, save } = roster.load(slots);
+  const tank = members.get('front-tank');
+  const old = { side: 'west', team: '1', upper: '2', pickupBatch: '3', lower: 'large', kick: 'large-2', p1Soak: 'soak-2', relay: '2' };
+  Object.assign(tank, old);
+  assert.equal(tasks.moveP2Member(tank, 'bench', members.values()).state, 'benched');
+  assert.equal(tasks.moveP2Member(tank, 'bench', members.values()), null);
+  assert.equal(tasks.groupP2Roster(members.values()).get('west').length, 0);
+  assert.equal(tasks.groupP2Roster(members.values()).get('bench')[0], tank);
+  assert.equal(save(tank.id), true);
+  const saved = loadSite(storage).roster.load(slots).members;
+  const exported = roster.parseFile(roster.serialize(saved), slots);
+  const returning = exported.get(tank.id);
+  assert.equal(returning.p2Status, 'bench');
+  for (const [field, value] of Object.entries(old)) assert.equal(returning[field], value);
+  const result = tasks.moveP2Member(returning, 'west', exported.values());
+  assert.equal(result.state, 'restored');
+  assert.equal(result.conflicts.length, 0);
+  assert.equal(returning.p2Status, '');
+  for (const [field, value] of Object.entries(old)) assert.equal(returning[field], value);
+});
+
+test('returning to the P2 bench member’s side does not take over a replacement assignee', () => {
+  const { tasks } = loadSite();
+  const member = { id: 'a', p2Status: 'bench', side: 'west', team: '2', upper: '3', lower: 'large', pickupBatch: '2', kick: 'small-1' };
+  const replacement = { id: 'b', side: 'west', upper: '3', kick: 'small-1' };
+  const anotherBench = { id: 'c', p2Status: 'bench', side: 'west', lower: 'large' };
+  const units = [member, replacement, anotherBench];
+  const result = tasks.moveP2Member(member, 'west', units);
+  assert.deepEqual([...result.conflicts], ['upper', 'kick']);
+  assert.equal(member.lower, 'large');
+  assert.equal(member.team, '2');
+  assert.equal(member.pickupBatch, '');
+  assert.equal(member.kick, '');
+  assert.equal(replacement.upper, '3');
+  assert.equal(replacement.kick, 'small-1');
+  tasks.moveP2Member(member, 'bench', units);
+  assert.equal(tasks.moveP2Member(member, 'east', units).state, 'reassigned');
+  assert.equal(member.side, 'east');
+  assert.equal(member.team, '');
+  assert.equal(member.lower, '');
+  assert.equal(tasks.groupP2Roster(units).get('bench').length, 1);
+});
+
+test('P2 order changes are limited to the active member and their own side', () => {
+  const { tasks } = loadSite();
+  const carrier = { id: 'carrier', side: 'west', upper: '1', lower: 'large', pickupBatch: '2' };
+  const replacement = { id: 'replacement', side: 'west', upper: '' };
+  const right = { id: 'right', side: 'east', upper: '1' };
+  const members = [carrier, replacement, right];
+  const lookup = () => tasks.findP2EggOwners(members, 'west', 'upper', '1');
+
+  assert.equal(lookup()[0], carrier);
+  tasks.moveP2Member(carrier, 'bench', members);
+  assert.equal(lookup().length, 0);
+  assert.ok(tasks.editP2EggOrder(members, carrier.id, '1', '').error);
+  assert.equal(tasks.editP2EggOrder(members, replacement.id, '1', '').unit, replacement);
+  assert.equal(lookup()[0], replacement);
+  tasks.moveP2Member(carrier, 'west', members);
+  assert.equal(carrier.upper, '');
+  assert.equal(carrier.lower, 'large');
+  assert.equal(lookup()[0], replacement);
+  tasks.moveP2Member(replacement, 'east', members);
+  assert.equal(lookup().length, 0);
+  assert.equal(tasks.findP2EggOwners(members, 'east', 'upper', '1')[0], right);
+});
+
+test('P2 order editing swaps holders without changing squads, near eggs or interrupts', () => {
+  const { tasks } = loadSite();
+  const first = { id: 'first', side: 'west', team: '1', kick: 'small-1', upper: '1', lower: 'large', pickupBatch: '3' };
+  const second = { id: 'second', side: 'west', team: '2', upper: '2', pickupBatch: '1' };
+  const members = [first, second];
+
+  assert.equal(tasks.editP2EggOrder(members, 'first', '2', '1').other, second);
+  assert.deepEqual([first.upper, first.pickupBatch, second.upper, second.pickupBatch], ['2', '1', '1', '3']);
+  assert.deepEqual([first.side, first.team, first.lower, first.kick, second.team], ['west', '1', 'large', 'small-1', '2']);
+  assert.ok(tasks.editP2EggOrder(members, 'first', 'large', '').error);
+  assert.ok(tasks.editP2EggOrder(members, 'second', '8', '').error);
+  assert.ok(tasks.editP2EggOrder(members, 'second', '', '2').error);
+  assert.equal(tasks.editP2EggOrder(members, 'second', '1', '2').unit, second);
+  assert.deepEqual([first.upper, first.pickupBatch, second.upper, second.pickupBatch], ['2', '1', '1', '2']);
+});
+
+test('P2 order rows follow current batches and restart at 01 while keeping map egg IDs', () => {
+  const { tasks } = loadSite();
+  const tank = { id: 'tank', role: 'tank', upper: '2' };
+  const healer = { id: 'healer', role: 'healer', upper: '3' };
+  const bench = { id: 'bench', role: 'ranged', upper: '1', p2Status: 'bench' };
+  const rows = tasks.p2BatchRows([tank, healer, bench], [[3, 1], [2], []]);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows)), [[
+    { egg: '3', order: '01', owners: [healer] }, { egg: '1', order: '02', owners: [] }
+  ], [{ egg: '2', order: '01', owners: [tank] }], []]);
+});
+
+test('doorway spots get their own display row without changing assignees or pickup batches', () => {
+  const { tasks } = loadSite();
+  const carrier = { id: 'door', side: 'east', upper: '7' };
+  const batches = [[8, 1, 3], [2, 7], [4, 5, 6]];
+  const display = tasks.p2BatchDisplayRows([carrier], batches, [7, 8]);
+  assert.deepEqual(Array.from(display.regular, row => Array.from(row, slot => slot.egg)), [['1', '3'], ['2'], ['4', '5', '6']]);
+  assert.deepEqual(Array.from(display.doorway, ({ egg, batch, order }) => [egg, batch, order]), [['7', 2, '01'], ['8', 1, '02']]);
+  assert.equal(display.doorway[0].owners[0], carrier);
+  assert.deepEqual(batches, [[8, 1, 3], [2, 7], [4, 5, 6]]);
+});
+
+test('the two large eggs per side can be assigned independently without silently changing small eggs', () => {
+  const { tasks } = loadSite();
+  const far = { id: 'far', side: 'west', upper: 'large', lower: '' };
+  const near = { id: 'near', side: 'west', upper: '2', lower: 'large', pickupBatch: '3' };
+  const small = { id: 'small', side: 'west', upper: '3', lower: '', pickupBatch: '2' };
+  const east = { id: 'east', side: 'east', upper: '', lower: '' };
+  const bench = { id: 'bench', side: 'west', p2Status: 'bench', upper: '' };
+  const members = [far, near, small, east, bench];
+
+  for (const id of ['far', 'east', 'bench']) assert.ok(tasks.editP2LargeEgg(members, 'west', 'lower', id).error);
+  assert.ok(tasks.editP2LargeEgg(members, 'west', 'upper', 'near').error);
+  assert.equal(tasks.editP2LargeEgg(members, 'west', 'lower', 'small').other, near);
+  assert.deepEqual([near.upper, near.pickupBatch, small.upper, small.pickupBatch], ['2', '3', '3', '2']);
+  assert.equal(tasks.editP2LargeEgg(members, 'west', 'upper', 'near').other, far);
+  assert.deepEqual([near.upper, near.lower, far.upper, far.pickupBatch], ['large', '', '2', '3']);
+  assert.equal(tasks.editP2LargeEgg(members, 'west', 'lower', '').unit, small);
+  assert.equal(small.lower, '');
+  assert.equal(east.lower, '');
+});
+
+test('P2 keeps three role rows per side, in tank, healer, DPS order without rewriting the roster', () => {
+  const { tasks } = loadSite();
+  const members = Object.freeze([
+    { id: 'a', role: 'ranged', side: 'west' },
+    { id: 'b', role: 'tank', side: 'west' },
+    { id: 'c', role: 'melee', side: 'east' },
+    { id: 'd', role: 'melee', side: 'west' },
+    { id: 'e', role: 'healer', side: 'west' },
+    { id: 'f', role: '', side: 'west' }
+  ].map(Object.freeze));
+  const bySide = tasks.groupP2Roster(members);
+  const summarize = rows => Array.from(rows, row => [row.id, ...row.units.map(unit => unit.id)]);
+  assert.deepEqual(summarize(tasks.p2RoleRows(bySide.get('west'), unit => unit.id === 'f' ? 'healer' : unit.role)),
+    [['tank', 'b'], ['healer', 'e', 'f'], ['dps', 'a', 'd']]);
+  assert.deepEqual(summarize(tasks.p2RoleRows(bySide.get('east'))), [['tank'], ['healer'], ['dps', 'c']]);
+  assert.equal(tasks.p2RoleRows(bySide.get('west')).at(-1).label, 'DPS / 待登记');
+  assert.deepEqual(members.map(unit => unit.id), ['a', 'b', 'c', 'd', 'e', 'f']);
+});
+
+test('P2 nameplates have art for the 20 recorded specializations without changing the saved roster', () => {
+  const storage = new Map();
+  const { roster } = loadSite(storage, undefined, true);
+  const { members } = roster.load(slots);
+  const before = roster.serialize(members);
+  assert.equal(members.size, 20);
+  for (const member of members.values()) {
+    const spec = roster.p2SpecFor(member, slots);
+    assert.ok(spec, member.name);
+    assert.equal(spec.playerClass, roster.classFor(member, slots));
+    assert.ok(fs.existsSync(path.join(__dirname, 'm8-review/dist/assets', `spec-${spec.id}.jpg`)));
+  }
+  assert.equal(roster.p2SpecFor(members.get('front-tank'), slots).id, 250);
+  assert.equal(roster.p2SpecFor(members.get('front-rogue'), slots).id, 259);
+  assert.equal(roster.p2SpecFor({ name: '新团员', classKey: 'Mage', role: 'ranged' }, slots), null);
+  assert.equal(roster.p2SpecFor({ ...members.get('front-tank'), classKey: 'DemonHunter' }, slots), null);
+  assert.equal(roster.p2SpecFor({ ...members.get('front-tank'), role: 'melee' }, slots), null);
+  assert.equal(roster.serialize(members), before);
+});
+
+test('renaming the saved warlock keeps the original member, selection and assignments', () => {
+  const storage = new Map();
+  const key = 'beat-it-m8-personal-tasks-v2';
+  const old = { id: 'custom-1', name: '神人', classKey: 'Warlock', role: 'ranged',
+    p1Soak: 'soak-1', side: 'east', team: '4', upper: '6', lower: 'none', pickupBatch: '2', kick: 'small-1' };
+  const original = { format: 'beat-it-m8-roster', version: 1, members: [old], selected: old.id,
+    p2Initialized: true, p2Revision: 3 };
+  storage.set(key, JSON.stringify(original));
+  const { roster } = loadSite(storage);
+  const { members, selected } = roster.load(slots);
+  assert.equal(selected, old.id);
+  for (const [field, value] of Object.entries({ ...old, name: '小兰' })) assert.equal(members.get(old.id)[field], value);
+  assert.equal(JSON.parse(storage.get(key)).members[0].name, '小兰');
+  assert.equal(roster.parseFile(JSON.stringify(original), slots).get(old.id).name, '小兰');
+  const collision = { ...original, members: [old, { id: 'another', name: '小兰', classKey: 'Mage', role: 'ranged' }] };
+  assert.equal(roster.parseFile(JSON.stringify(collision), slots).get(old.id).name, '神人');
+});
+
+test('the same member can swap warlock and holy paladin, retain duties and reload in the right role row', () => {
+  const storage = new Map();
+  const { roster, tasks } = loadSite(storage, undefined, true);
+  const { members, save } = roster.load(slots);
+  const unit = [...members.values()].find(member => member.name === '小兰');
+  assert.ok(unit);
+  const old = { ...unit };
+  assert.equal(roster.p2SpecFor(unit, slots).id, 266);
+  assert.equal(roster.nextFlexSpec({ ...unit, name: '兔子' }, slots), null);
+  const next = roster.nextFlexSpec(unit, slots);
+  assert.equal(next.id, 65);
+  Object.assign(unit, { classKey: next.playerClass, role: next.role });
+  assert.ok(save(unit.id));
+  const reloaded = roster.load(slots).members.get(unit.id);
+  assert.deepEqual({ ...reloaded }, { ...old, classKey: 'Paladin', role: 'healer' });
+  assert.equal(roster.p2SpecFor(reloaded, slots).id, 65);
+  assert.ok(fs.existsSync(path.join(__dirname, 'm8-review/dist/assets/spec-65.jpg')));
+  assert.ok(tasks.p2RoleRows([reloaded]).find(row => row.id === 'healer').units.includes(reloaded));
+  const back = roster.nextFlexSpec(reloaded, slots);
+  assert.equal(back.id, 266);
+  assert.equal(back.role, 'ranged');
 });
 
 test('rehearsal support follows current groups without taking over tank or carrier positions', () => {

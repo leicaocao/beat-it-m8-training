@@ -1,0 +1,28 @@
+{
+  "format": "beat-it-m8-roster",
+  "version": 1,
+  "members": [
+    {"id":"front-tank","name":"NB","slotId":"front-tank","role":"tank","p1Soak":"soak-2","side":"west","upper":"2","lower":"none"},
+    {"id":"front-rogue","name":"++","slotId":"front-rogue","role":"melee","side":"west","upper":"6","lower":"none"},
+    {"id":"front-shaman","name":"二花","slotId":"front-shaman","role":"healer","side":"east","upper":"large"},
+    {"id":"left-mage","name":"苏老师","slotId":"left-mage","role":"ranged","side":"east","upper":"4"},
+    {"id":"left-druid","name":"守望","slotId":"left-druid","role":"ranged","classKey":"Druid","side":"east","upper":"7","lower":"large"},
+    {"id":"right-warrior","name":"悟空","slotId":"right-warrior","role":"melee","side":"east","upper":"1"},
+    {"id":"right-mage","name":"风很温柔","slotId":"right-mage","role":"ranged","classKey":"Mage","side":"east","upper":"5","lower":"none"},
+    {"id":"rear-warlock","name":"兔子","slotId":"rear-warlock","role":"ranged","side":"west","upper":"3","lower":"none"},
+    {"id":"rear-evoker","name":"玛薇卡","slotId":"rear-evoker","role":"ranged","classKey":"Evoker","side":"east","upper":"6"},
+    {"id":"tail-tank","name":"焱喵","slotId":"tail-tank","role":"tank","p1Soak":"soak-1","side":"east","upper":"2","lower":"none"},
+    {"id":"custom-w2tv7b-nw5llm","name":"抹茶星冰乐","role":"healer","classKey":"Priest","p1Soak":"soak-1","side":"west"},
+    {"id":"custom-wtowdz-1vacojv","name":"王无敌","role":"melee","classKey":"DeathKnight","p1Soak":"soak-1","side":"east","upper":"8"},
+    {"id":"custom-14mvkbz-930ulk","name":"喃星丶","role":"melee","classKey":"Rogue","p1Soak":"soak-1","side":"west","upper":"5"},
+    {"id":"custom-nsnoeq-g1kwyg","name":"山大王","role":"ranged","classKey":"Hunter","p1Soak":"soak-1","side":"west"},
+    {"id":"custom-1s9n1jn-1jdoxkn","name":"小兰","role":"healer","classKey":"Paladin","p1Soak":"soak-1","side":"east"},
+    {"id":"custom-1omelvn-1hr9g48","name":"王图图","role":"healer","classKey":"Evoker","p1Soak":"soak-2","side":"west","p2Status":"bench"},
+    {"id":"custom-bp5r13-du1kcg","name":"敖兔","role":"healer","classKey":"Evoker","p1Soak":"soak-2","side":"west","upper":"large"},
+    {"id":"custom-1wd9lkk-12vxuxq","name":"苍牙烈","role":"melee","classKey":"DeathKnight","p1Soak":"soak-2","side":"west","upper":"4"},
+    {"id":"custom-ow25o5-n8i2m6","name":"这是好事儿啊","role":"melee","classKey":"Paladin","p1Soak":"soak-2","side":"west","upper":"1","lower":"large"},
+    {"id":"custom-tq6g1p-13hyzf5","name":"冰封精灵","role":"ranged","classKey":"Hunter","p1Soak":"soak-2","side":"east","p2Status":"bench","upper":"8","lower":"none"},
+    {"id":"custom-vchfsj-znvsk3","name":"茵蒂克丝","role":"ranged","classKey":"Priest","side":"west","upper":"7"},
+    {"id":"custom-1jio4su-f9dsk9","name":"Blue","role":"melee","classKey":"Rogue","side":"east","upper":"3"}
+  ]
+}

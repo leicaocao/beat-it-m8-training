@@ -30,7 +30,7 @@
     }
   };
 
-  function positionsForLane(positions, lane, groups) {
+  function positionsForLane(positions, lane, groups, doorwayEggs) {
     const pickupTime = window.M8_P2_PLAN?.time('lanes', 5);
     const pickupCue = pickupTime ? ' · ' + pickupTime : '';
     if (lane === 2) {
@@ -43,7 +43,8 @@
     const smallEggs = positions.northSmall.map((point, index) => {
       const key = String(index + 1);
       const group = groups.findIndex(group => group.includes(index + 1)) + 1;
-      return { key, title: `${key.padStart(2, '0')} 号${group ? ` · 第${group}组` : ''}`, point, group };
+      return { key, title: `${key.padStart(2, '0')} 号${group ? ` · 第${group}组` : ''}`, point, group,
+        doorway: doorwayEggs.includes(index + 1) };
     });
     return [...smallEggs, { key: 'large', title: '远端大蛋' + pickupCue, point: positions.large[0] }];
   }
@@ -94,7 +95,7 @@
     const panel = element('section', `p2-overview-panel p2-overview-${side}`);
     const title = `${sides[side]} / 通道 ${lane}`;
     panel.setAttribute('aria-label', title);
-    const spots = positionsForLane(positions, lane, groups);
+    const spots = positionsForLane(positions, lane, groups, window.M8_P2_MAPS.eggDoorwayGroup[side]);
     const heading = element('div', 'p2-overview-panel-header');
     heading.append(element('h3', 'p2-overview-panel-title', title), element('span', 'p2-overview-count', `${spots.length} 颗`));
     panel.append(heading);
@@ -109,6 +110,15 @@
     backdrop.setAttribute('aria-hidden', 'true');
     backdrop.append(mapArt(side, cropLeft[side], top, cropWidth, height));
     field.append(backdrop);
+    const project = ([x, y]) => [(x - cropLeft[side]) * previewWidth / cropWidth, (top - y) * previewWidth / cropWidth];
+    const doorwayPoints = spots.filter(spot => spot.doorway).map(spot => project(spot.point));
+    if (doorwayPoints.length) {
+      const [x, y] = doorwayPoints.reduce((top, point) => point[1] < top[1] ? point : top);
+      const title = element('li', 'p2-overview-doorway-title', '门口组');
+      title.setAttribute('role', 'presentation');
+      place(title, x - 32, y - 22, renderedHeight);
+      field.append(title);
+    }
 
     if (lane === 1 && showDividers) {
       for (const [start, end] of pickupDividers[side]) {
@@ -119,12 +129,13 @@
       }
     }
 
-    spots.forEach(({ point, key, title: eggTitle, hatches, group }, index) => {
-      const [x, y] = [(point[0] - cropLeft[side]) * previewWidth / cropWidth, (top - point[1]) * previewWidth / cropWidth];
+    spots.forEach(({ point, key, title: eggTitle, hatches, group, doorway }, index) => {
+      const [x, y] = project(point);
       const [labelX, labelY] = labelCenters[side][lane][index];
       const owners = hatches ? [{ name: '原地孵化' }] : lookup(side, lane, key);
       const item = element('li', `p2-overview-egg${key === 'large' ? ' is-large' : ''}${hatches ? ' hatches-in-place' : ''}${owners.length ? '' : ' is-unassigned'}`);
       if (group) item.dataset.pickupGroup = String(group);
+      if (doorway) item.dataset.doorwayEgg = key;
       const line = element('span', 'p2-overview-leader');
       line.setAttribute('aria-hidden', 'true');
       placeLine(line, [x, y], [labelX, labelY], renderedHeight);
@@ -138,7 +149,7 @@
       const carrier = element('strong', 'p2-overview-carrier');
       appendNames(carrier, owners);
       const ownerSummary = owners.map(({ name, team }) => team ? `${name}（${team} 队）` : name).join('、') || carrier.textContent;
-      label.title = group ? `${eggTitle} · ${ownerSummary}` : ownerSummary;
+      label.title = group ? `${doorway ? '门口组 · ' : ''}${eggTitle} · ${ownerSummary}` : ownerSummary;
       place(label, labelX, labelY, renderedHeight);
       const caption = group ? `${group}搬 ` : key === 'large' ? '≈ ' + eggTitle : eggTitle;
       label.append(element('span', 'p2-overview-egg-number', caption), carrier);
@@ -167,7 +178,7 @@
     }
     const custom = Object.values(patterns).some(({ unchanged }) => !unchanged);
     const batchNote = custom ? '调整过批次的一侧按「几搬」标签拾取。' : '白线隔开通道 1 的三批拾取。';
-    const note = element('p', 'p2-overview-note', `${batchNote}圆心对应示例回放坐标，带「≈」的大蛋按拾取位置估算。`);
+    const note = element('p', 'p2-overview-note', `门口组仍按各蛋标注的批次拾取。${batchNote}圆心对应示例回放坐标，带「≈」的大蛋按拾取位置估算。`);
     container.replaceChildren(grid, note);
   }
 

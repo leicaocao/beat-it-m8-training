@@ -23,6 +23,8 @@ node tools/build-public.cjs
 
 把 `dist-public/` 托管为静态网站即可。入口 `index.html` 默认打开训练，`?view=review` 切到复盘；原训练步骤链接仍可用。重复打包时用 `--out` 指定一个尚不存在的目录。构建只带公开示例，不复制私有数据，也不启用在线 WCL 拉取。若要放入已明确获准公开的 P1 分摊名单，可额外传 `--p1-roster <名单JSON路径>`；只提取 P1 所需的游戏昵称、岗位、职业和组别，不把该名单提交到 Git。
 
+2026-12-03 版本使用 `node tools/build-public.cjs --roster rosters/2026-12-03.json` 打包。名单是从当天工作台导出的 22 人战术分配快照，不是 WCL 出勤记录。首次访问者自动使用发布名单；已有本机分工的人可在「名单文件」选择「载入发布名单」，确认后才替换。未明确同意公开的其他名单不要传入此参数。
+
 - `assets/` 和 `m8-review/dist/assets/` 是网页使用的地图、怪物、职业和专精图片，以及网页 3D 模型包。
 - `m8-review/data/hexweaver-*.glb` 是含纹理的原始 3D 模型，可重新生成网页模型包。
 - `assets/training-archive/` 保存早期原图、8 张岗位 GIF 和 P1 示意 PNG。它们是历史示意图，不代表最新版分工，不会打进公开网页。

@@ -24,6 +24,7 @@
     p1Soak: { label: 'P1 分摊组', values: ['', 'soak-1', 'soak-2'] },
     team: { label: '团队小队', values: ['', '1', '2', '3', '4'] },
     side: { label: 'P2 分路', values: ['', 'west', 'east'] },
+    p2Status: { label: 'P2 出战状态', values: ['', 'bench'] },
     upper: { label: 'P2 通道 1', values: ['', 'none', 'large', '1', '2', '3', '4', '5', '6', '7', '8'] },
     pickupBatch: { label: 'P2 搬蛋批次', values: ['', '1', '2', '3'] },
     lower: { label: 'P2 通道 2', values: ['', 'none', 'large'] },
@@ -31,14 +32,29 @@
     relay: { label: 'P2.5 接力', values: ['', 'none', '1', '2', '3'] }
   };
   const p2Draft = window.M8_P2_ROSTER_DRAFT ?? {};
+  const normalizeName = name => name.normalize('NFKC').toLowerCase();
+  const flexName = '小兰';
+  const flexLegacyName = '神人';
+  const flexSpecs = [
+    { id: 266, label: '恶魔学识', role: 'ranged', playerClass: 'Warlock' },
+    { id: 65, label: '神圣', role: 'healer', playerClass: 'Paladin' }
+  ];
   const p2Names = new Map();
   const p2Classes = new Map();
-  for (const [name, , , , playerClass, alias] of Object.values(p2Draft).flat()) {
+  const p2Specs = new Map();
+  for (const [name, role, , , playerClass, alias, spec] of Object.values(p2Draft).flat()) {
     p2Classes.set(name, playerClass);
     if (alias) p2Names.set(alias, name);
+    if (spec) {
+      const [id, label] = spec;
+      const record = { id, label, role, playerClass };
+      for (const key of [name, alias].filter(Boolean)) p2Specs.set(normalizeName(key), record);
+    }
+  }
+  for (const [name, spec] of Object.entries(window.M8_PUBLISHED_ROSTER_SPECS ?? {})) {
+    p2Specs.set(normalizeName(name), spec);
   }
   const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-  const normalizeName = name => name.normalize('NFKC').toLowerCase();
   const normalizeAssignment = (field, value) =>
     field === 'lower' && (value === 'wall' || value === 'water') ? 'none' : value;
   const teamSides = new Map([['1', 'west'], ['2', 'west'], ['3', 'east'], ['4', 'east']]);
@@ -54,6 +70,33 @@
 
   function classFor(member, slots) {
     return Object.hasOwn(classes, member.classKey) ? member.classKey : classByIcon.get(slots.get(member.slotId)?.icon) || '';
+  }
+
+  function renameLegacyMember(members, slots) {
+    const roster = [...members.values()];
+    if (roster.some(unit => normalizeName(unit.name) === flexName)) return false;
+    const unit = roster.find(unit => normalizeName(unit.name) === flexLegacyName);
+    if (!unit || !['', 'Warlock'].includes(classFor(unit, slots)) || !['', 'ranged'].includes(unit.role)) return false;
+    unit.name = flexName;
+    unit.classKey ||= 'Warlock';
+    unit.role ||= 'ranged';
+    return true;
+  }
+
+  function flexSpecFor(member, slots) {
+    if (normalizeName(member.name) !== flexName) return null;
+    return flexSpecs.find(spec => spec.playerClass === classFor(member, slots) && spec.role === member.role) ?? null;
+  }
+
+  function nextFlexSpec(member, slots) {
+    const current = flexSpecFor(member, slots);
+    return current ? flexSpecs.find(spec => spec !== current) : null;
+  }
+
+  function p2SpecFor(member, slots) {
+    const spec = flexSpecFor(member, slots) ?? p2Specs.get(normalizeName(member.name));
+    if (spec?.playerClass === classFor(member, slots) && (!member.role || spec.role === member.role)) return spec;
+    return null;
   }
 
   function decodeRoster(data, slots) {
@@ -112,7 +155,9 @@
     let document;
     try { document = JSON.parse(text); }
     catch { throw new Error('无法读取名单文件。请检查文件格式。'); }
-    return decodeRoster(document, slots);
+    const members = decodeRoster(document, slots);
+    renameLegacyMember(members, slots);
+    return members;
   }
 
   function readStorage(key) {
@@ -183,6 +228,7 @@
     let defaults;
     try { defaults = decodeRoster(published, slots); }
     catch { return false; }
+    renameLegacyMember(defaults, slots);
     if ([...members.values()].some(member => member.p1Soak)) return true;
 
     const byName = new Map([...members.values()].map(member => [normalizeName(member.name), member]));
@@ -251,6 +297,7 @@
 
   function load(slots) {
     const stored = readStorage(storageKey);
+    const legacy = readStorage(legacyKey);
     const saved = parseStorage(stored);
     let members;
     let selected;
@@ -258,8 +305,13 @@
       members = decodeRoster(saved, slots);
       selected = members.has(saved.selected) ? saved.selected : '';
     } catch {
-      ({ members, selected } = migrate(slots, parseStorage(readStorage(legacyKey))));
+      const published = stored === null && legacy === null ? publishedRoster(slots) : null;
+      if (published) {
+        members = published;
+        selected = '';
+      } else ({ members, selected } = migrate(slots, parseStorage(legacy)));
     }
+    const renamed = renameLegacyMember(members, slots);
     const alreadySeeded = saved.publishedP1Seeded === true;
     const seededNow = !alreadySeeded && seedPublishedP1(members, slots, window.M8_PUBLISHED_P1_ROSTER);
 
@@ -285,12 +337,17 @@
       } catch { return false; }
     }
 
-    if (stored === null || seededNow || !saved.p2Initialized || updateP2) save(selected);
+    if (stored === null || renamed || seededNow || !saved.p2Initialized || updateP2) save(selected);
     return { members, selected, save, fromDraft };
   }
 
+  function publishedRoster(slots) {
+    try { return decodeRoster(window.M8_PUBLISHED_ROSTER, slots); }
+    catch { return null; }
+  }
+
   window.M8PersonalRoster = {
-    load, parseFile, serialize, classes, classFor, sideForTeam,
+    load, parseFile, serialize, classes, classFor, p2SpecFor, nextFlexSpec, sideForTeam, publishedRoster,
     p2Identity(name) {
       const displayName = p2Names.get(name) ?? name;
       return { name: displayName, playerClass: p2Classes.get(displayName) };

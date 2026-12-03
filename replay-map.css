@@ -22,16 +22,16 @@ body {
 }
 
 .library-head h2, .lesson-head h2, .action-card h3 { color: var(--replay-ink); }
-.lesson-button small, .library-head > span, .edition-note { color: var(--replay-muted); }
+.library-head > span, .edition-note { color: var(--replay-muted); }
 .filters { border-color: var(--replay-line); }
-.filters button, .lesson-button, .step-rail button {
+.filters button, .step-rail button {
   background: var(--replay-raised);
   border-color: transparent;
   color: var(--replay-ink);
 }
 
-.filters button:hover, .lesson-button:hover, .step-rail button:hover { border-color: #51688a; }
-.filters button[aria-pressed="true"], .lesson-button[aria-current="true"], .step-rail button[aria-current="step"] {
+.filters button:hover, .step-rail button:hover { border-color: #51688a; }
+.filters button[aria-pressed="true"], .step-rail button[aria-current="step"] {
   background: #253653;
   color: #e1edff;
   border-color: #536f9a;
@@ -68,6 +68,14 @@ body {
 
 .map-tab { color: var(--replay-ink); }
 .map-pin { background: #b4ccf3; }
+.map-bar-actions { min-width: 0; justify-content: flex-end; }
+#map-mode { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.map-focus:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; margin: 0; padding: 5px 10px;
+  border-bottom: 1px solid #375470; background: #14253a; color: #b4d4ed; font-size: .76rem;
+}
+.map-focus strong { color: #e3f8ff; overflow-wrap: anywhere; }
+.map-focus-note { color: #aabbd0; }
 .map-shell, .map-shell[data-stage="arena"] {
   overflow: hidden;
   border: 1px solid #34445c;
@@ -77,6 +85,24 @@ body {
 
 .map-shell[data-lesson="p1carry"]::after { background: none; }
 .map-shell .map { width: min(100%, 750px, max(375px, calc(100svh - 247px))); }
+.briefing:has(.map-shell[data-lesson="fangs"]) { grid-template-columns: minmax(0, 1fr); }
+.map-shell:is([data-lesson="fangs"], [data-lesson="relay"], [data-lesson="support"], [data-lesson="platform"]) .map { width: 100%; }
+.map-shell[data-lesson="fangs"]:not([data-fang-view="both"]) .map { width: min(100%, 610px); }
+.fang-view-controls:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 9px;
+  background: #121d2d; border-bottom: 1px solid #36465f; color: #aec3dd; font-size: .75rem;
+}
+.fang-view-controls > span { margin-inline-end: 4px; }
+.fang-view-controls button {
+  min-height: 27px; padding: 2px 9px; border: 1px solid #415774; border-radius: 5px;
+  background: #192638; color: #b8cce6; font-size: .75rem;
+}
+.fang-view-controls button:is([aria-pressed="true"], :hover) { border-color: #90b0de; background: #293f5c; color: #f0f6ff; }
+@media (max-width: 530px) {
+  .map-bar:has(#p2-egg-overview-map:not([hidden])) #map-mode { display: none; }
+}
+.fang-detail-figure { max-width: 100%; overflow: auto; border-radius: 8px; }
+.fang-detail-figure canvas { display: block; width: 100%; min-width: 760px; height: auto; }
 .map-notice { border-color: var(--replay-line); background: var(--replay-surface); color: var(--replay-ink); }
 
 .controls button {
@@ -130,10 +156,7 @@ html[data-workspace-view="training"] :is(.skip:focus, button:focus-visible, a:fo
   outline-color: var(--replay-accent);
 }
 
-html[data-workspace-view="training"] :is(.lesson-button img, #lesson-icon) { border-color: #425875; }
-html[data-workspace-view="training"] .lesson-step-nav { background: #151c29; border-color: var(--replay-line); }
-html[data-workspace-view="training"] .lesson-step-bar { background: var(--replay-raised); border-color: var(--replay-line); }
-html[data-workspace-view="training"] .lesson-step-bar h3 { color: var(--replay-ink); }
+html[data-workspace-view="training"] #lesson-icon { border-color: #425875; }
 html[data-workspace-view="training"] .step-note { border-color: var(--replay-line); }
 html[data-workspace-view="training"] .source a { color: var(--replay-accent); }
 html[data-workspace-view="training"] .mobile-cue {

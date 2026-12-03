@@ -93,7 +93,7 @@
   }
 
   function relay(ctx, step, progress, _mode, images) {
-    const { zone, trail, label } = window.M8_TACTICAL_REPLAY;
+    const { zone, trail, mapLabel: label } = window.M8_TACTICAL_REPLAY;
     const clip = window.M8_LIBRARY.clips.find(({ scene }) => scene === 'relay');
     const groups = clip.relay_groups[step];
     const activeBeat = Math.min(8, Math.floor(progress * 8) + 1);
@@ -112,11 +112,11 @@
             { color: tint + '78', dashed: true });
         }
         ctx.drawImage(images[key], point[0] - 12, point[1] - 12, 24, 24);
-        label(ctx, beat === 1 ? '1*' : String(beat), [point[0], point[1] + 25], { color: tint, size: 13, boxed: true });
+        label(ctx, beat === 1 ? '1*' : String(beat), [point[0], point[1] + 25], { color: tint, size: 11, boxed: true });
       }
     }
-    label(ctx, `第 ${activeBeat} 拍 · ${activeGroup + 1} 组`, [234.5, 232], {
-      color: groupColors[activeGroup], size: 19, boxed: true
+    label(ctx, `第 ${activeBeat} 拍 · ${activeGroup + 1} 组`, [234.5, 435], {
+      color: groupColors[activeGroup], size: 13, boxed: true
     });
   }
 
@@ -130,7 +130,7 @@
   }
 
   function support(ctx, step, progress, _mode, images) {
-    const { egg, zone, label } = window.M8_TACTICAL_REPLAY;
+    const { egg, zone, mapLabel: label } = window.M8_TACTICAL_REPLAY;
     const eggImage = images['replay-egg'];
     for (const point of supportEggs) egg(ctx, eggImage, point, { radius: 7 });
     for (const move of supportMoves) paintMovement(ctx, images, move, progress);
@@ -141,7 +141,7 @@
     paintMovement(ctx, images, {
       start: helpStart, end: helpers[step - 1], key: 'role-ranged', name: '帮捡', color: color.gold
     }, progress);
-    label(ctx, step === 1 ? '三砸后' : '五砸后', [234.5, 54], { color: color.gold, size: 15, boxed: true });
+    label(ctx, step === 1 ? '三砸后 · 帮捡' : '五砸后 · 帮捡', [234.5, 435], { color: color.gold, size: 13, boxed: true });
   }
 
   function poisonWave(ctx, from, to, progress) {
@@ -172,7 +172,7 @@
   }
 
   function firstPlatform(ctx, progress, images) {
-    const { actor, egg, zone, trail, label } = window.M8_TACTICAL_REPLAY;
+    const { actor, egg, zone, trail, mapLabel: label } = window.M8_TACTICAL_REPLAY;
     zone(ctx, gatheringPoint, 64, { color: color.cyan, fill: '#55b1d229', dashed: true, weight: 2 });
     actor(ctx, images['role-tank'], [255, 190], { color: color.gold, name: '收怪坦', radius: 11 });
     actor(ctx, images['role-ranged'], [311, 199], { color: color.cyan, name: '人群', radius: 11 });
@@ -185,12 +185,11 @@
       egg(ctx, images['replay-egg'], point, { radius: 8 });
       if (movement < .25) label(ctx, late ? '后刷滑卵' : '滑卵', [point[0], point[1] - 17], { color: color.gold, size: 11, boxed: true });
     }
-    label(ctx, '一台 · 滑卵进安全区', [295, 53], { color: color.gold, size: 15, boxed: true });
-    label(ctx, progress < .46 ? '先收两侧' : '坦克机制后，收后刷的滑卵', [295, 391], { color: color.cyan, size: 13, boxed: true });
+    label(ctx, progress < .46 ? '先收两侧' : '坦克机制后，收后刷的滑卵', [295, 412], { color: color.cyan, size: 12, boxed: true });
   }
 
   function secondPlatform(ctx, progress, images) {
-    const { actor, zone, trail, label } = window.M8_TACTICAL_REPLAY;
+    const { actor, zone, trail, mapLabel: label } = window.M8_TACTICAL_REPLAY;
     const bubble = [292, 227];
     const from = [242, 222];
     const to = [318, 228];
@@ -206,19 +205,16 @@
     actor(ctx, images['role-tank'], [287, 249], { color: color.gold, name: '另一坦', radius: 10 });
     actor(ctx, images['role-ranged'], group, { color: color.cyan, name: '人群', radius: 10 });
     actor(ctx, images['role-healer'], soak, { color: color.violet, name: '分摊组', radius: 10 });
-    label(ctx, '二台 · 全团进罩', [295, 53], { color: color.green, size: 15, boxed: true });
-    label(ctx, '击退落点留在罩内', [295, 391], { color: color.gold, size: 13, boxed: true });
+    label(ctx, '击退落点留在罩内', [295, 412], { color: color.gold, size: 12, boxed: true });
   }
 
   function platform(ctx, step, progress, _mode, images) {
     if (step === 3) return firstPlatform(ctx, progress, images);
     if (step === 4) return secondPlatform(ctx, progress, images);
-    const { actor, egg, zone, trail, label } = window.M8_TACTICAL_REPLAY;
+    const { actor, egg, zone, trail, mapLabel: label } = window.M8_TACTICAL_REPLAY;
     zone(ctx, safeGroup, 67, { color: color.cyan, fill: '#55b1d222', dashed: true, weight: 1.6 });
     for (const point of platformEggs) egg(ctx, images['replay-egg'], point, { radius: 7 });
     actor(ctx, images['role-ranged'], players, { color: color.cyan, name: '人群', radius: 10 });
-    label(ctx, step === 2 ? '四台' : '三台', [295, 43], { color: color.gold, size: 16, boxed: true });
-
     if (step === 2) {
       paintMovement(ctx, images, {
         start: tankStart, end: tankEnd, key: 'role-tank', name: '不跳坦', color: color.gold

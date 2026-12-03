@@ -154,10 +154,25 @@
     return { group, label, cues, order: cues.map(cue => cue.step - 1) };
   }
 
+  const isP2Bench = unit => unit?.p2Status === 'bench';
+  const p2Placement = unit => isP2Bench(unit) ? 'bench' : unit.side || '';
+
   function groupP2Roster(members) {
-    const groups = new Map([['west', []], ['east', []], ['', []]]);
-    for (const unit of members) (groups.get(unit.side) ?? groups.get('')).push(unit);
+    const groups = new Map([['west', []], ['east', []], ['bench', []], ['', []]]);
+    for (const unit of members) (groups.get(p2Placement(unit)) ?? groups.get('')).push(unit);
     return groups;
+  }
+
+  function p2RoleRows(members, roleFor = unit => unit.role) {
+    const tank = { id: 'tank', label: '坦克', units: [] };
+    const healer = { id: 'healer', label: '治疗', units: [] };
+    const dps = { id: 'dps', label: 'DPS', units: [] };
+    for (const unit of members) {
+      const role = roleFor(unit);
+      if (!role) dps.label = 'DPS / 待登记';
+      (role === 'tank' ? tank : role === 'healer' ? healer : dps).units.push(unit);
+    }
+    return [tank, healer, dps];
   }
 
   function assignP2Side(unit, side) {
@@ -167,7 +182,132 @@
     return { moved };
   }
 
+  function moveP2Member(unit, destination, members) {
+    if (p2Placement(unit) === destination) return null;
+    if (destination === 'bench') {
+      unit.p2Status = 'bench';
+      return { state: 'benched', conflicts: [] };
+    }
+    if (!p2Sides.some(side => side.id === destination)) return null;
+    const returning = isP2Bench(unit);
+    const { moved } = assignP2Side(unit, destination);
+    unit.p2Status = '';
+    const conflicts = [];
+    if (returning && !moved) {
+      const teammates = [...members].filter(other => other.id !== unit.id && !isP2Bench(other) && other.side === destination);
+      for (const field of ['upper', 'lower', 'kick']) {
+        const value = unit[field];
+        if (!value || value === 'none' || (field === 'kick' && value === 'backup')) continue;
+        if (!teammates.some(other => other[field] === value)) continue;
+        unit[field] = '';
+        if (field === 'upper') unit.pickupBatch = '';
+        conflicts.push(field);
+      }
+    }
+    return { state: moved ? 'reassigned' : 'restored', conflicts };
+  }
+
+  function p2EggMembers(members, side) {
+    return [...members].filter(unit => unit.side === side && !isP2Bench(unit));
+  }
+
+  function findP2EggOwners(members, side, field, egg) {
+    return side && egg && egg !== 'none' ? p2EggMembers(members, side).filter(unit => unit[field] === egg) : [];
+  }
+
+  function p2BatchRows(units, batches) {
+    return batches.map(eggs => eggs.map((egg, index) => ({
+      egg: String(egg),
+      order: String(index + 1).padStart(2, '0'),
+      owners: units.filter(unit => !isP2Bench(unit) && unit.upper === String(egg))
+    })));
+  }
+
+  function p2BatchDisplayRows(units, batches, doorwayEggs) {
+    return {
+      regular: p2BatchRows(units, batches.map(eggs => eggs.filter(egg => !doorwayEggs.includes(egg)))),
+      doorway: p2BatchRows(units, [doorwayEggs])[0].map(spot => ({
+        ...spot, batch: batches.findIndex(eggs => eggs.includes(Number(spot.egg))) + 1
+      }))
+    };
+  }
+
+  function changeP2Egg(unit, field, value, members) {
+    const otherOwners = findP2EggOwners(members, unit.side, field, value).filter(other => other.id !== unit.id);
+    if (otherOwners.length > 1) return { error: '这个蛋位有重复分工，请先清除多余的分配。' };
+    const [other] = otherOwners;
+    const previous = unit[field] || '';
+    const conflict = (member, egg) => egg === 'large' && member[field === 'upper' ? 'lower' : 'upper'] === 'large';
+    if (conflict(unit, value) || (other && conflict(other, previous))) {
+      return { error: '同一人不能同时搬两颗大蛋。请先改另一条通道。' };
+    }
+    if (field === 'upper' && previous !== value) {
+      const previousBatch = unit.pickupBatch || '';
+      unit.pickupBatch = other?.pickupBatch || '';
+      if (other) other.pickupBatch = isSmallEgg(previous) ? previousBatch : '';
+    }
+    unit[field] = value;
+    if (other) other[field] = previous;
+    return { unit, other };
+  }
+
+  function editP2EggOrder(members, memberId, egg, batch) {
+    const roster = [...members];
+    const unit = roster.find(member => member.id === memberId);
+    if (!unit || isP2Bench(unit) || !p2Sides.some(group => group.id === unit.side)) {
+      return { error: '请先把团员放到左组或右组。' };
+    }
+    const smallEgg = isSmallEgg(egg) && !(unit.side === 'west' && egg === '8');
+    if (!smallEgg && !['', 'none', 'large'].includes(egg)) return { error: '这个蛋位不在本侧。' };
+    if (batch && (!smallEgg || !isPickupBatch(batch))) return { error: '只有通道 1 小蛋可以选择 1–3 搬。' };
+    const previous = unit.upper || '';
+    if (egg === previous && batch === (unit.pickupBatch || '')) return {};
+    if (findP2EggOwners(roster, unit.side, 'upper', egg).length > 1 ||
+        (egg !== previous && findP2EggOwners(roster, unit.side, 'upper', previous).length > 1)) {
+      return { error: '这个蛋位有重复分工，请在 P2 团队分工里先处理。' };
+    }
+    const result = egg === previous ? { unit } : changeP2Egg(unit, 'upper', egg, roster);
+    if (!result.error) unit.pickupBatch = batch;
+    return result;
+  }
+
+  const p2LargeEggs = [
+    { field: 'upper', label: '远端大蛋', route: '通道 1' },
+    { field: 'lower', label: '近端大蛋', route: '通道 2' }
+  ];
+
+  function editP2LargeEgg(members, side, field, memberId) {
+    if (!p2Sides.some(group => group.id === side) || !p2LargeEggs.some(egg => egg.field === field)) {
+      return { error: '找不到这个大蛋位。' };
+    }
+    const lineup = p2EggMembers(members, side);
+    const owners = findP2EggOwners(lineup, side, field, 'large');
+    if (owners.length > 1) return { error: '这个大蛋有重复分工，请在 P2 团队分工里先处理。' };
+    const previous = owners[0];
+    const unit = memberId ? lineup.find(member => member.id === memberId) : previous;
+    if (memberId && !unit) return { error: '只能选本侧的出战成员。' };
+    if (!unit || (memberId && unit === previous)) return {};
+    if (memberId && field === 'upper' && findP2EggOwners(lineup, side, field, unit.upper).length > 1) {
+      return { error: '这名团员的小蛋位有重复分工，请先在 P2 团队分工里处理。' };
+    }
+    return changeP2Egg(unit, field, memberId ? 'large' : '', lineup);
+  }
+
+  function p2EggDropPlan(unit, { p2EggDrop, orderSide, orderEgg, orderBatch }, currentBatch) {
+    if (!unit.side || unit.side !== orderSide || isP2Bench(unit) || unit.upper === 'large') return null;
+    if (p2EggDrop === 'spot' && isSmallEgg(orderEgg) && orderEgg !== unit.upper) {
+      return { egg: orderEgg, batch: null };
+    }
+    if (!isSmallEgg(unit.upper)) return null;
+    if (p2EggDrop === 'clear') return { egg: '', batch: '' };
+    if (p2EggDrop === 'batch' && isPickupBatch(orderBatch) && Number(orderBatch) !== currentBatch) {
+      return { egg: unit.upper, batch: orderBatch };
+    }
+    return null;
+  }
+
   function p2Tasks(settings, pickupGroups = defaultPickupGroups(settings.side)) {
+    if (isP2Bench(settings)) return [];
     const { side, team, upper, lower, kick, role } = settings;
     const west = side === 'west';
     const lane = team ? `${team} 队 · ${west ? '西侧' : '东侧'}` : west ? '西侧 · 左 1/2 队' : '东侧 · 右 3/4 队';
@@ -202,9 +342,10 @@
     }
 
     if (role === 'tank') {
-      add('坦克带位', '把守卫带到本侧约定的蛋位，给近战和远程从两侧进断线点留空间。', 'fangs', 1, '毒牙点名后', 'fang');
+      add('坦克带位 · 门内停，再去蛋堆', '进本侧通道 1 后在门内近端停怪。近战准备引毒牙时，顺通道把守卫带到深处小蛋侧。近战跟你，远程和治疗留门口侧。', 'fangs', 1, '先接怪 · 引毒牙再带', 'fang');
     }
-    const approach = role === 'healer' ? '小步避水，抬满本侧血量。若你被点，同样把线拉到再走一步就断的距离。' :
+    const approach = role === 'tank' ? '停在蛋堆侧稳住守卫，不把怪带过中间的断线点。若你被点，按同侧口令调整，先不提前拉断。' :
+      role === 'healer' ? '留门口侧，小步避水，抬满本侧血量。若你被点，把线预拉到只差一步。' :
       '小步避水，预拉到再走一步就断的距离。停住等团减和同断口令。';
     add('毒牙连线 · 预拉到差一步', approach, 'fangs', 2, '毒牙点名后', 'fang');
     add('毒牙连线 · 同侧六线同断', '被点的人从近战和远程两侧进同一个 DK 罩，团减覆盖后听同一个口令断线。断完离开毒水。',
@@ -262,7 +403,10 @@
         'lanes', 6, '开怪约 4:28 · 两侧一起交', 'egg');
     }
     if (hasStep('lanes', 7)) {
-      add('走传送门回中场', '首断确认后随队点门回中场。躲心脏出现时的背后波和易伤末段的侧波，兼顾后两轮打断。', 'lanes', 7, '第一轮打断完成后', 'route');
+      add(role === 'tank' ? '本侧两只首断后，带怪过门' : '走传送门回中场', role === 'tank'
+        ? '两只厄鳞都报首断成功，接稳后带到本侧传送门。回主台先稳怪，不换打断标记，留意背后来波。'
+        : '首断确认后随队点门回中场。躲心脏出现时的背后波和易伤末段的侧波，兼顾后两轮打断。',
+      'lanes', 7, '第一轮打断完成后', 'route');
     }
     if (plan?.order) {
       tasks.sort((left, right) => (plan.order(left.scene, left.step) ?? 999) - (plan.order(right.scene, right.step) ?? 999));
@@ -272,7 +416,7 @@
 
   function p2Drill(member, pickupGroups) {
     const side = p2Sides.find(group => group.id === member?.side);
-    if (!side || !window.M8_P2_PLAN) return null;
+    if (!side || isP2Bench(member) || !window.M8_P2_PLAN) return null;
     const titles = {
       1: side.id === 'west' ? '左组 · 上楼后右拐' : '右组 · 上楼后左拐',
       5: member.upper === 'large' ? '折返拿通道 1 远端大蛋' : '拿通道 2 近端大蛋'
@@ -316,7 +460,7 @@
     return tasks;
   }
 
-  function enableRosterDrag(control, item, board, { selector, canDrop = target => target !== item, commit }) {
+  function enableRosterDrag(control, item, board, { selector, canDrop = target => target !== item, commit, ghostHost }) {
     const doc = control.ownerDocument;
     let gesture;
     let suppressClick = false;
@@ -330,7 +474,7 @@
         ghost.className = 'roster-drag-ghost';
         ghost.setAttribute('aria-hidden', 'true');
         ghost.append(control.querySelector('.p1-member-label').cloneNode(true));
-        doc.body.append(ghost);
+        (ghostHost ?? doc.body).append(ghost);
         gesture.ghost = ghost;
         item.dataset.dragging = 'true';
       }
@@ -385,7 +529,6 @@
     const actions = $('personal-actions');
     const groupBoard = $('p1-groups');
     const laneBoard = $('p2-groups');
-    const editLanes = $('p2-edit-groups');
     const stepCue = $('step-personal');
     const positionsKey = $('p1-position-key');
     const content = $('personal-content');
@@ -399,7 +542,7 @@
       const unit = [...members.values()].find(member => member.name === name);
       const draft = store.p2Identity(name);
       return {
-        name: usesP2Draft ? draft.name : name,
+        name: unit?.name ?? (usesP2Draft ? draft.name : name),
         playerClass: unit && store.classFor(unit, slots) || draft.playerClass
       };
     };
@@ -415,16 +558,16 @@
     let removed;
     let carrySwapMode = false;
     let carrySwapSource = '';
-    let editingLanes = false;
     const option = (text, value) => new Option(text, value);
     const chosen = () => members.get(member.value);
+    const activeP2Roster = () => [...members.values()].filter(unit => !isP2Bench(unit));
     const labelNames = text => text.replace(labelPattern, name => slotOwners.get(labels.get(name))?.name ?? '待分配');
     const nameKey = name => name.normalize('NFKC').trim().toLowerCase();
 
     function p2PickupGroups(side) {
       const defaults = defaultPickupGroups(side);
       const overrides = new Map();
-      for (const unit of members.values()) {
+      for (const unit of activeP2Roster()) {
         if (unit.side !== side || !isSmallEgg(unit.upper)) continue;
         const batch = unit.pickupBatch;
         overrides.set(unit.upper, overrides.has(unit.upper) ? '' : batch);
@@ -453,8 +596,8 @@
       return stored;
     }
 
-    function saveP2Edit(message) {
-      usesP2Draft = false;
+    function saveP2Edit(message, markCustom = true) {
+      if (markCustom) usesP2Draft = false;
       const stored = persist(message);
       renderFields();
       renderCards();
@@ -462,18 +605,14 @@
       return { message: stored ? message : '浏览器存储不可用，当前修改可导出为名单文件。' };
     }
 
-    function eggConflict(unit, field, egg) {
-      return egg === 'large' && unit[field === 'upper' ? 'lower' : 'upper'] === 'large';
-    }
-
     function eggOwners(side, field, egg) {
-      if (!side || !egg || egg === 'none') return [];
-      return [...members.values()].filter(unit => unit.side === side && unit[field] === egg);
+      return findP2EggOwners(members.values(), side, field, egg);
     }
 
     function updateP2(id, field, value) {
       const unit = members.get(id);
       if (!unit) return { error: '找不到这个团员。' };
+      if (isP2Bench(unit)) return { error: '请先把团员从替补区拖回出战组。' };
       if (field === 'team') {
         const teamSide = store.sideForTeam(value);
         const side = teamSide || value;
@@ -490,25 +629,13 @@
         return saveP2Edit(`已更新 ${unit.name} 的小蛋批次。`);
       }
 
-      const otherOwners = eggOwners(unit.side, field, value).filter(other => other.id !== id);
-      if (otherOwners.length > 1) return { error: '这个蛋位有重复分工，请先清除多余的分配。' };
-      const [other] = otherOwners;
-      const previous = unit[field] || '';
-      if (eggConflict(unit, field, value) || (other && eggConflict(other, field, previous))) {
-        return { error: '同一人不能同时搬两颗大蛋。请先改另一条通道。' };
-      }
-      if (field === 'upper' && previous !== value) {
-        const previousBatch = unit.pickupBatch || '';
-        unit.pickupBatch = other?.pickupBatch || '';
-        if (other) other.pickupBatch = isSmallEgg(previous) ? previousBatch : '';
-      }
-      unit[field] = value;
-      if (other) other[field] = previous;
+      const { other, error } = changeP2Egg(unit, field, value, members.values());
+      if (error) return { error };
       return saveP2Edit(other ? `已调整 ${unit.name} 和 ${other.name} 的蛋位。` : `已更新 ${unit.name} 的蛋位。`);
     }
 
     function updateTeamBatch(team, batch) {
-      const carriers = [...members.values()].filter(unit => unit.team === team && isSmallEgg(unit.upper));
+      const carriers = activeP2Roster().filter(unit => unit.team === team && isSmallEgg(unit.upper));
       if (!carriers.length) return { error: `${team} 队还没有分配通道 1 小蛋。` };
       const duplicate = carriers.find(unit => eggOwners(unit.side, 'upper', unit.upper).length > 1);
       if (duplicate) return { error: `请先处理 ${duplicate.upper} 号小蛋的重复分工。` };
@@ -586,34 +713,45 @@
       }));
     }
 
-    function groupMemberLabel(unit) {
+    function groupMemberLabel(unit, useSpecArt = false, spec = null) {
       const label = document.createElement('span');
       label.className = 'p1-member-label';
-      const icon = roles[unit.role] && library.art['role-' + unit.role];
+      const replay = window.M8_TACTICAL_REPLAY;
+      const classKey = store.classFor(unit, slots);
+      const classArt = useSpecArt ? replay?.art[replay.classIcon(classKey)] : null;
+      const specArt = spec ? replay?.specAsset(spec.id) : null;
+      const roleArt = roles[unit.role] && library.art['role-' + unit.role];
+      const icon = specArt || classArt || roleArt;
       if (icon) {
         const image = document.createElement('img');
         image.src = icon;
         image.alt = '';
-        image.width = image.height = 16;
+        image.width = image.height = useSpecArt ? 20 : 16;
         image.draggable = false;
-        image.className = 'p1-member-role';
+        image.className = useSpecArt ? 'p2-member-icon' : 'p1-member-role';
+        if (specArt && classArt) {
+          image.addEventListener('error', () => { image.src = classArt; }, { once: true });
+        }
         label.append(image);
       }
-      const classKey = store.classFor(unit, slots);
       const name = document.createElement('span');
       name.className = 'p1-member-name';
       name.textContent = unit.name;
-      const color = window.M8_TACTICAL_REPLAY?.colors[classKey];
+      const color = replay?.colors[classKey];
       if (color) name.style.color = color;
       label.append(name);
       return label;
     }
 
-    function inspectMember(unit) {
+    function inspectMember(unit, useSpecArt = false) {
       const inspect = document.createElement('button');
       inspect.type = 'button';
-      inspect.append(groupMemberLabel(unit));
-      inspect.title = `${unit.name} · ${roles[unit.role] || '岗位待登记'}`;
+      inspect.dataset.memberId = unit.id;
+      const spec = useSpecArt ? store.p2SpecFor(unit, slots) : null;
+      inspect.append(groupMemberLabel(unit, useSpecArt, spec));
+      const position = roles[unit.role] || '岗位待登记';
+      inspect.title = spec ? `${unit.name} · ${spec.label}${store.classes[spec.playerClass]} · ${position}`
+        : `${unit.name} · ${position}`;
       inspect.setAttribute('aria-label', inspect.title);
       inspect.setAttribute('aria-pressed', String(member.value === unit.id));
       return inspect;
@@ -624,6 +762,35 @@
       activePhase = phase;
       selectMember();
       member.focus();
+    }
+
+    function bindRosterMember(inspect, unit, phase) {
+      const next = store.nextFlexSpec(unit, slots);
+      if (!next) {
+        inspect.addEventListener('click', () => showMember(unit, phase));
+        return;
+      }
+      inspect.title += ` · 双击切换为${next.role === 'healer' ? '奶骑' : '术士'}`;
+      inspect.setAttribute('aria-description', '双击或按 Shift+Enter 切换岗位');
+      inspect.addEventListener('click', () => {
+        if (member.value === unit.id && activePhase === phase) return;
+        member.value = unit.id;
+        activePhase = phase;
+        // The first click must leave the same nameplate in the DOM for the double-click.
+        selectMember({ keepRoster: true });
+      });
+      function switchSpec() {
+        Object.assign(unit, { classKey: next.playerClass, role: next.role });
+        const shortName = next.role === 'healer' ? '奶骑' : '术士';
+        saveP2Edit(`${unit.name}已切换为${shortName}，原分组和分工保留。`, false);
+        (phase === 'P2' ? laneBoard : groupBoard).querySelector(`button[data-member-id="${unit.id}"]`)?.focus({ preventScroll: true });
+      }
+      inspect.addEventListener('dblclick', switchSpec);
+      inspect.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || !event.shiftKey || event.repeat) return;
+        event.preventDefault();
+        switchSpec();
+      });
     }
 
     function changeCarrySlots(from, to) {
@@ -754,7 +921,7 @@
           for (const unit of groupMembers) {
             const item = document.createElement('li');
             const inspect = inspectMember(unit);
-            inspect.addEventListener('click', () => showMember(unit));
+            bindRosterMember(inspect, unit, 'P1');
             item.append(inspect);
             list.append(item);
           }
@@ -782,50 +949,77 @@
       }));
     }
 
-    function changeP2Side(unit, side) {
-      if (unit.side !== side) updateP2(unit.id, 'team', side);
+    function p2OrderMember(unit) {
+      const button = inspectMember(unit, true);
+      button.removeAttribute('aria-pressed');
+      button.setAttribute('aria-haspopup', 'dialog');
+      const duties = [];
+      if (unit.upper === 'large') duties.push(['远大蛋', '通道 1 · 远端大蛋']);
+      if (unit.lower === 'large') duties.push(['近大蛋', '通道 2 · 近端大蛋']);
+      for (const [short, detail] of duties) {
+        const badge = document.createElement('span');
+        badge.className = 'p2-member-egg';
+        badge.textContent = short;
+        badge.title = detail;
+        button.append(badge);
+        button.title += ` · ${detail}`;
+      }
+      button.setAttribute('aria-label', `调整 ${button.title}`);
+      if (unit.upper !== 'large') {
+        button.classList.add('p2-order-draggable');
+        const currentBatch = p2PickupGroups(unit.side).findIndex(group => group.includes(Number(unit.upper))) + 1;
+        enableRosterDrag(button, button, orderCards, {
+          selector: '[data-p2-egg-drop]',
+          ghostHost: orderPage,
+          canDrop: target => Boolean(p2EggDropPlan(unit, target.dataset, currentBatch)),
+          commit(target) {
+            const plan = p2EggDropPlan(unit, target.dataset, currentBatch);
+            if (!plan) return;
+            const batch = plan.batch ?? eggOwners(unit.side, 'upper', plan.egg)[0]?.pickupBatch ?? '';
+            const result = editP2EggOrder(members.values(), unit.id, plan.egg, batch);
+            if (result.error) showOrderFeedback(result.error, true);
+            else if (result.unit) finishEggOrderEdit(result);
+          }
+        });
+      }
+      button.addEventListener('click', () => openOrderEditor(unit));
+      return button;
     }
 
     function p2Member(unit) {
       const item = document.createElement('li');
       item.className = 'p2-group-member';
       item.dataset.p2RosterMember = unit.id;
-      const inspect = inspectMember(unit);
+      const inspect = inspectMember(unit, true);
       enableRosterDrag(inspect, item, laneBoard, {
         selector: '[data-p2-side]',
-        canDrop: target => target.dataset.p2Side !== unit.side,
+        canDrop: target => target.dataset.p2Side !== p2Placement(unit),
         commit({ dataset: { p2Side } }) {
-          changeP2Side(unit, p2Side);
+          const change = moveP2Member(unit, p2Side, members.values());
+          if (!change) return;
+          const { state, conflicts } = change;
+          const sideName = p2Sides.find(side => side.id === p2Side)?.label;
+          const duties = { upper: '通道 1 蛋位', lower: '通道 2 蛋位', kick: '打断' };
+          const message = state === 'benched' ? `已将 ${unit.name} 移到替补，原分工已保留。`
+            : state === 'reassigned' ? `${unit.name} 已加入${sideName}，请重新分配本侧蛋位和打断。`
+            : conflicts.length ? `${unit.name} 已回到${sideName}，原${conflicts.map(field => duties[field]).join('、')}已被接手，请重新分配。`
+            : `${unit.name} 已回到${sideName}，恢复原分工。`;
+          saveP2Edit(message, state === 'reassigned' || conflicts.length > 0);
           laneBoard.querySelector(`[data-p2-roster-member="${unit.id}"] button`)?.focus({ preventScroll: true });
         }
       });
-      inspect.addEventListener('click', () => showMember(unit, 'P2'));
+      bindRosterMember(inspect, unit, 'P2');
       item.append(inspect);
-      if (editingLanes) {
-        const side = document.createElement('select');
-        side.dataset.p2Member = unit.id;
-        side.setAttribute('aria-label', `${unit.name}的 P2 分组`);
-        side.append(option('待分路', ''), ...p2Sides.map(group => option(group.label, group.id)));
-        side.value = unit.side ?? '';
-        side.addEventListener('change', () => {
-          if (!side.value) $('p2-group-pending').open = true;
-          changeP2Side(unit, side.value);
-          laneBoard.querySelector(`[data-p2-member="${unit.id}"]`)?.focus({ preventScroll: true });
-        });
-        item.append(side);
-      }
       return item;
     }
 
-    function renderP2Groups() {
-      const groups = groupP2Roster(members.values());
-      editLanes.setAttribute('aria-pressed', String(editingLanes));
-      editLanes.textContent = editingLanes ? '完成调整' : '调整分组';
-      $('p2-group-cards').replaceChildren(...p2Sides.map(({ id, label, route }) => {
+    function p2SideCards(groups, renderRows, dragTarget = false) {
+      return p2Sides.map(({ id, label, route }) => {
         const units = groups.get(id);
         const card = document.createElement('article');
         card.className = 'p1-group-card';
-        card.dataset.p2Side = id;
+        if (dragTarget) card.dataset.p2Side = id;
+        else card.dataset.p2OrderSide = id;
         const title = document.createElement('h4');
         const count = document.createElement('span');
         count.className = 'p1-group-count';
@@ -833,34 +1027,174 @@
         title.append(label, count);
         const detail = document.createElement('p');
         detail.textContent = route;
-        const list = document.createElement(units.length ? 'ul' : 'p');
-        if (units.length) {
-          list.className = 'p1-group-members';
-          list.append(...units.map(p2Member));
-        } else list.textContent = '暂未分入团员';
-        card.append(title, detail, list);
+        if (dragTarget) card.append(title, detail);
+        else {
+          const header = element('header', 'p2-order-side-head');
+          header.append(title, detail);
+          card.append(header);
+        }
+        card.append(renderRows(units, id));
         return card;
-      }));
+      });
+    }
+
+    function renderP2RoleRows(units) {
+      const rows = element('div', 'p2-role-rows');
+      for (const role of p2RoleRows(units, unit => store.p2SpecFor(unit, slots)?.role || unit.role)) {
+        const row = element('div', 'p2-role-row');
+        row.dataset.p2Role = role.id;
+        const roleName = element('h5', '', role.label);
+        const names = role.units.length ? element('ul', 'p1-group-members') : element('p', '', '暂无');
+        if (role.units.length) {
+          names.setAttribute('aria-label', role.label);
+          names.append(...role.units.map(p2Member));
+        }
+        row.append(roleName, names);
+        rows.append(row);
+      }
+      return rows;
+    }
+
+    function renderP2BatchRows(units, side) {
+      const rows = element('div', 'p2-order-batches');
+      const labels = ['一搬', '二搬', '三搬'];
+      const { regular, doorway } = p2BatchDisplayRows(units, p2PickupGroups(side), window.M8_P2_MAPS?.eggDoorwayGroup?.[side] ?? []);
+      const shelves = regular.map((spots, index) => ({ label: labels[index], spots, batch: index + 1 }));
+      if (doorway.length) shelves.push({ label: '门口组', spots: doorway });
+      const dropTarget = (node, kind, key = '') => {
+        Object.assign(node.dataset, { p2EggDrop: kind, orderSide: side, orderEgg: kind === 'spot' ? key : '', orderBatch: kind === 'batch' ? key : '' });
+      };
+      for (const { label, spots, batch } of shelves) {
+        const row = element('div', 'p2-order-batch');
+        const header = element('header', 'p2-order-batch-head');
+        if (batch) {
+          row.dataset.batch = String(batch);
+          header.title = '拖小蛋手到这里，只换批次，不换蛋号';
+          dropTarget(header, 'batch', String(batch));
+        } else row.classList.add('p2-order-doorway');
+        const assigned = spots.filter(spot => spot.owners.length === 1).length;
+        const count = `${assigned} / ${spots.length} 已排`;
+        header.append(element('h5', '', label), element('span', 'p2-order-batch-count', batch ? count : `按各蛋标注批次 · ${count}`));
+        row.append(header);
+        if (!spots.length) {
+          row.append(element('p', 'p2-order-empty p2-order-batch-empty', '本批无蛋'));
+        } else {
+          const list = element('ol', 'p2-order-spots');
+          list.setAttribute('aria-label', label);
+          for (const { egg, order, owners, batch: actualBatch } of spots) {
+            const spot = element('li', 'p2-order-spot');
+            if (!owners.length) spot.classList.add('is-empty');
+            if (owners.length > 1) spot.classList.add('is-conflicted');
+            dropTarget(spot, 'spot', egg);
+            const meta = element('div', 'p2-order-spot-meta');
+            const caption = `${egg}号蛋${actualBatch ? ` · ${actualBatch}搬` : ''}`;
+            meta.append(element('span', 'p2-order-number', order), element('span', 'p2-order-egg-id', caption));
+            const slot = element('div', 'p2-order-slot');
+            if (owners.length) slot.append(...owners.map(p2OrderMember));
+            else {
+              const empty = element('span', 'p2-order-empty p2-order-slot-empty');
+              const add = element('span', 'p2-order-add', '+');
+              add.setAttribute('aria-hidden', 'true');
+              empty.append(add, '待分配');
+              slot.append(empty);
+            }
+            spot.append(meta, slot);
+            list.append(spot);
+          }
+          row.append(list);
+        }
+        rows.append(row);
+      }
+      rows.append(renderP2LargeEggs(units, side));
+      const others = units.filter(unit => !isSmallEgg(unit.upper));
+      const pending = element('details', 'p2-order-other');
+      const previous = orderCards.querySelector(`[data-p2-egg-drop="clear"][data-order-side="${side}"]`);
+      pending.open = previous?.open ?? true;
+      dropTarget(pending, 'clear');
+      pending.append(element('summary', '', `未排小蛋 · ${others.length} 人`));
+      if (others.length) {
+        const list = element('ul', 'p1-group-members');
+        list.append(...others.map(unit => {
+          const item = element('li');
+          item.append(p2OrderMember(unit));
+          return item;
+        }));
+        pending.append(list);
+      } else {
+        pending.append(element('p', 'p2-order-empty', '可拖到这里取消小蛋分配'));
+      }
+      rows.append(pending);
+      return rows;
+    }
+
+    function renderP2LargeEggs(units, side) {
+      const row = element('div', 'p2-order-batch p2-order-large');
+      const header = element('header', 'p2-order-batch-head');
+      const title = element('h5', '', '大蛋');
+      const groupName = p2Sides.find(group => group.id === side).label;
+      const positions = p2LargeEggs.map(spec => ({ ...spec, owners: findP2EggOwners(units, side, spec.field, 'large') }));
+      const count = positions.filter(spot => spot.owners.length === 1).length;
+      header.append(title, element('span', 'p2-order-batch-count', `${count} / ${positions.length} 已排`));
+      const cards = element('div', 'p2-order-large-spots');
+      for (const { field, label, route, owners } of positions) {
+        const button = element('button', 'p2-order-large-spot');
+        button.type = 'button';
+        button.dataset.largeSide = side;
+        button.dataset.largeField = field;
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.setAttribute('aria-label', `分配${groupName}${label}，${owners.map(unit => unit.name).join('、') || '待分配'}`);
+        button.classList.toggle('is-empty', !owners.length);
+        button.classList.toggle('is-conflicted', owners.length > 1);
+        const icon = element('img', 'p2-order-large-icon');
+        icon.src = 'assets/replay/egg.webp';
+        icon.alt = '';
+        icon.width = icon.height = 22;
+        const name = element('span', 'p2-order-large-name');
+        name.append(icon, element('strong', '', label), element('span', 'p2-order-egg-id', route));
+        const carrier = element('span', 'p2-order-large-carrier');
+        if (owners.length) {
+          for (const unit of owners) carrier.append(groupMemberLabel(unit, true, store.p2SpecFor(unit, slots)));
+        } else carrier.append(element('span', 'p2-order-empty', '+ 待分配'));
+        button.append(name, carrier);
+        button.addEventListener('click', () => openLargeEggEditor(side, field));
+        cards.append(button);
+      }
+      row.append(header, cards);
+      return row;
+    }
+
+    function renderP2Groups() {
+      const groups = groupP2Roster(members.values());
+      $('p2-group-cards').replaceChildren(...p2SideCards(groups, renderP2RoleRows, true));
       const pending = groups.get('');
       $('p2-group-pending').hidden = !pending.length;
       $('p2-pending-title').textContent = `待分路 · ${pending.length} 人`;
       $('p2-pending-members').replaceChildren(...pending.map(p2Member));
+      const bench = groups.get('bench');
+      $('p2-bench-count').textContent = bench.length + ' 人';
+      $('p2-bench-empty').hidden = Boolean(bench.length);
+      $('p2-bench-members').hidden = !bench.length;
+      $('p2-bench-members').replaceChildren(...bench.map(p2Member));
     }
-
-    editLanes.addEventListener('click', () => {
-      editingLanes = !editingLanes;
-      if (editingLanes) $('p2-group-pending').open = true;
-      renderP2Groups();
-    });
 
     const eggOverview = $('p2-egg-overview');
     const overviewCanvas = $('p2-overview-canvas');
-    const overviewFigure = $('p2-overview-figure');
+    const overviewBatches = $('p2-overview-batches');
     const overviewStatus = $('p2-overview-status');
     const overviewDownload = $('p2-overview-download');
-    const overviewMap = $('p2-egg-overview-map-pane');
-    const overviewContent = $('p2-egg-overview-content');
-    const overviewTabs = [...eggOverview.querySelectorAll('[data-p2-overview]')];
+    const orderPage = $('p2-order-page');
+    const orderCards = $('p2-order-cards');
+    const orderFeedback = $('p2-order-feedback');
+    const orderEditor = $('p2-order-editor');
+    const orderEgg = $('p2-order-egg');
+    const orderBatch = $('p2-order-batch');
+    const orderError = $('p2-order-edit-error');
+    const largeEditor = $('p2-order-large-editor');
+    const largeOwner = $('p2-order-large-owner');
+    const largeNote = $('p2-order-large-note');
+    const largeError = $('p2-order-large-error');
+    let orderMember;
+    let largeTarget;
     let overviewRequest = 0;
     let overviewUrl;
 
@@ -874,25 +1208,124 @@
     const p2EggOwners = (side, lane, egg) => eggOwners(side, lane === 1 ? 'upper' : 'lower', egg)
       .map(unit => ({ ...p2Identity(unit.name), team: unit.team }));
     function p2Healers(side) {
-      const lineup = [...members.values()].filter(unit => unit.side === side);
+      const lineup = activeP2Roster().filter(unit => unit.side === side);
       return {
         doorway: lineup.filter(unit => unit.role === 'healer' && unit.upper === 'none').map(unit => p2Identity(unit.name)),
         escort: lineup.filter(unit => unit.upper === 'large').map(unit => p2Identity(unit.name))
       };
     }
 
-    function showEggOverviewView(view) {
-      for (const control of overviewTabs) control.setAttribute('aria-pressed', String(control.dataset.p2Overview === view));
-      overviewMap.hidden = view !== 'map';
-      overviewContent.hidden = view === 'map';
-      if (view === 'healers') window.M8P2EggOverview.renderHealers(overviewContent, p2Healers);
-      if (view === 'assignments') window.M8P2EggOverview.render(overviewContent, p2EggOwners, p2PickupGroups);
+    function renderEggOrder() {
+      orderCards.replaceChildren(...p2SideCards(groupP2Roster(members.values()), renderP2BatchRows));
     }
 
-    async function openEggOverview(view = 'map') {
+    function showOrderFeedback(text, error = false) {
+      orderFeedback.classList.toggle('is-error', error);
+      orderFeedback.textContent = text;
+    }
+
+    function finishEggOrderEdit({ unit, other }, text, focusSelector = `button[data-member-id="${unit.id}"]`) {
+      const { message } = saveP2Edit(text ?? (other ? `已调整 ${unit.name} 和 ${other.name} 的蛋位。` : `已更新 ${unit.name} 的搬蛋顺序。`));
+      renderEggOrder();
+      showOrderFeedback(message);
+      const button = orderCards.querySelector(focusSelector);
+      const details = button?.closest('details');
+      if (details) details.open = true;
+      button?.focus({ preventScroll: true });
+    }
+
+    function updateLargeEggNote() {
+      const { side, field } = largeTarget;
+      const owners = eggOwners(side, field, 'large');
+      const selected = members.get(largeOwner.value);
+      const previous = owners[0];
+      largeError.textContent = '';
+      if (owners.length > 1) largeNote.textContent = '这个大蛋有重复分工，请在 P2 团队分工里先处理。';
+      else if (selected && selected !== previous && field === 'upper' && isSmallEgg(selected.upper)) {
+        largeNote.textContent = previous ? `保存后与 ${previous.name} 互换远端大蛋和 ${selected.upper} 号小蛋。`
+          : `保存后，${selected.name} 原来的 ${selected.upper} 号小蛋会空出来。`;
+      } else largeNote.textContent = '只列本侧出战成员。同一人不能同时搬两颗大蛋。';
+    }
+
+    function openLargeEggEditor(side, field) {
+      largeTarget = { side, field };
+      const { label, route } = p2LargeEggs.find(egg => egg.field === field);
+      const group = p2Sides.find(group => group.id === side);
+      const owners = eggOwners(side, field, 'large');
+      $('p2-order-large-edit-title').textContent = `${group.label} · ${route} · ${label}`;
+      largeOwner.replaceChildren(option('待分配', ''), ...p2EggMembers(members.values(), side).map(unit => option(unit.name, unit.id)));
+      largeOwner.value = owners[0]?.id ?? '';
+      largeOwner.disabled = $('p2-order-large-save').disabled = owners.length > 1;
+      updateLargeEggNote();
+      largeEditor.showModal();
+    }
+
+    largeOwner.addEventListener('change', updateLargeEggNote);
+    $('p2-order-large-cancel').addEventListener('click', () => largeEditor.close());
+    $('p2-order-large-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const { side, field } = largeTarget;
+      const assignee = largeOwner.value;
+      const result = editP2LargeEgg(members.values(), side, field, assignee);
+      if (result.error) {
+        largeError.textContent = result.error;
+        return;
+      }
+      largeEditor.close();
+      if (!result.unit) return;
+      const { label } = p2LargeEggs.find(egg => egg.field === field);
+      const group = p2Sides.find(group => group.id === side);
+      const feedback = assignee ? `已将${group.label}${label}分给 ${result.unit.name}。` : `已清空${group.label}${label}的分配。`;
+      finishEggOrderEdit(result, feedback, `[data-large-side="${side}"][data-large-field="${field}"]`);
+    });
+
+    function updateOrderBatch() {
+      const current = orderEgg.value;
+      const same = current === orderMember.upper;
+      const other = eggOwners(orderMember.side, 'upper', current).find(unit => unit.id !== orderMember.id);
+      orderBatch.disabled = !isSmallEgg(current);
+      const guide = defaultPickupGroups(orderMember.side).findIndex(group => group.includes(Number(current))) + 1;
+      orderBatch.options[0].text = guide ? `按蛋位默认（${guide} 搬）` : '按蛋位默认';
+      orderBatch.value = orderBatch.disabled ? '' : (same ? orderMember.pickupBatch : other?.pickupBatch) || '';
+      $('p2-order-edit-note').textContent = other ? `保存后与 ${other.name} 互换通道 1 蛋位。`
+        : '只改通道 1 的蛋位和批次，分组、通道 2 和打断不变。';
+      orderError.textContent = '';
+    }
+
+    function openOrderEditor(unit) {
+      orderMember = unit;
+      $('p2-order-edit-title').textContent = `${unit.name} · ${p2Sides.find(group => group.id === unit.side).label}`;
+      const count = unit.side === 'west' ? 7 : 8;
+      orderEgg.replaceChildren(option('待分配', ''), option('不搬蛋', 'none'),
+        ...Array.from({ length: count }, (_, i) => option(`${i + 1} 号小蛋`, String(i + 1))), option('远端大蛋', 'large'));
+      orderEgg.value = unit.upper || '';
+      updateOrderBatch();
+      orderEditor.showModal();
+    }
+
+    $('p2-order-open').addEventListener('click', () => {
+      showOrderFeedback('');
+      renderEggOrder();
+      orderPage.showModal();
+    });
+    $('p2-order-close').addEventListener('click', () => orderPage.close());
+    $('p2-order-edit-cancel').addEventListener('click', () => orderEditor.close());
+    orderEgg.addEventListener('change', updateOrderBatch);
+    $('p2-order-edit-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const result = editP2EggOrder(members.values(), orderMember.id, orderEgg.value, orderBatch.value);
+      if (result.error) {
+        orderError.textContent = result.error;
+        return;
+      }
+      orderEditor.close();
+      if (result.unit) finishEggOrderEdit(result);
+    });
+
+    async function openEggOverview() {
       const request = ++overviewRequest;
-      const roster = [...members.values()].map(unit => ({ ...unit, classKey: store.classFor(unit, slots) }));
-      const groups = window.M8_P2_EGG_OVERVIEW.groups(roster);
+      const roster = activeP2Roster().map(unit => ({ ...unit, classKey: store.classFor(unit, slots) }));
+      const groups = window.M8_P2_EGG_OVERVIEW.groups(roster, p2PickupGroups);
       const rows = groups.flatMap(group => group.sections.flatMap(section => section.rows)).filter(row => row.assignedSlot);
       const assigned = rows.filter(row => row.names.length === 1).length;
       const conflicts = rows.filter(row => row.names.length > 1).length;
@@ -906,28 +1339,24 @@
         const list = document.createElement('ul');
         for (const { rows } of sections) for (const row of rows) {
           const item = document.createElement('li');
-          item.textContent = `${row.label}：${row.assignedSlot ? row.names.join('、') || '待分配' : '留地孵化'}`
+          item.textContent = `${row.doorway ? '门口组 · ' : ''}${row.label}${row.batch ? `（第 ${row.batch} 批）` : ''}：${row.assignedSlot ? row.names.join('、') || '待分配' : '留地孵化'}`
             + (row.names.length > 1 ? '（分工冲突）' : '');
           list.append(item);
         }
         side.append(title, list);
         return side;
       }));
-      overviewFigure.hidden = true;
-      overviewStatus.hidden = false;
-      overviewStatus.textContent = '正在加载走廊底图…';
+      window.M8P2EggOverview.render(overviewBatches, p2EggOwners, p2PickupGroups);
+      overviewStatus.hidden = true;
       clearOverviewDownload();
-      showEggOverviewView(view);
       if (!eggOverview.open) eggOverview.showModal();
       try {
         await paintEggOverview(overviewCanvas, groups);
         if (request !== overviewRequest || !eggOverview.open) return;
-        overviewFigure.hidden = false;
-        overviewStatus.hidden = true;
       } catch {
         if (request !== overviewRequest || !eggOverview.open) return;
-        overviewStatus.textContent = '底图未载入，可以查看文字版名单。';
-        eggOverview.querySelector('details').open = true;
+        overviewStatus.textContent = '暂时无法生成 PNG，仍可查看搬运批次图。';
+        overviewStatus.hidden = false;
         return;
       }
       overviewCanvas.toBlob(blob => {
@@ -938,17 +1367,22 @@
       }, 'image/png');
     }
 
-    overviewTabs.forEach(control => control.addEventListener('click', () => showEggOverviewView(control.dataset.p2Overview)));
     $('p2-egg-overview-open').addEventListener('click', () => openEggOverview());
     $('p2-egg-overview-map').addEventListener('click', () => openEggOverview());
     $('p2-overview-close').addEventListener('click', () => eggOverview.close());
     eggOverview.addEventListener('close', clearOverviewDownload);
 
-    function renderCards() {
+    function renderCards({ keepRoster = false } = {}) {
       groupBoard.hidden = activePhase !== 'P1';
       laneBoard.hidden = activePhase !== 'P2';
-      renderP1Groups();
-      if (activePhase === 'P2') renderP2Groups();
+      if (keepRoster) {
+        for (const button of (activePhase === 'P2' ? laneBoard : groupBoard).querySelectorAll('button[data-member-id]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.memberId === member.value));
+        }
+      } else {
+        renderP1Groups();
+        if (activePhase === 'P2') renderP2Groups();
+      }
       content.hidden = false;
       for (const button of $('personal-phases').children) button.setAttribute('aria-pressed', String(button.textContent === activePhase));
       const participant = chosen();
@@ -965,7 +1399,8 @@
       const groupLabel = p1Groups.find(group => group.id === p1Group(library.carryLayout, participant))?.label ?? 'P1 待分组';
       const notes = {
         P1: groupLabel + (fixedP1Tank(participant.slotId) ? ' · 组别仅登记，拉怪任务不变' : ''),
-        P2: window.M8_P2_PLAN ? '分工按当前名单显示。时间参考星智 P2 攻略，实战看读条和团长口令。' : '岗位指引 · 按当前名单显示'
+        P2: isP2Bench(participant) ? '当前角色在替补区，拖回出战组后再查看 P2 分工。'
+          : window.M8_P2_PLAN ? '分工按当前名单显示。时间参考星智 P2 攻略，实战看读条和团长口令。' : '岗位指引 · 按当前名单显示'
       };
       $('personal-origin').textContent = notes[activePhase] || '岗位指引 · 登记内容仅保存在当前浏览器';
       actions.replaceChildren(...tasks.map(item => {
@@ -1085,7 +1520,8 @@
           return item;
         }));
         input.value = carry ? '' : key === 'team' ? settings.team || settings.side || '' : settings[key] ?? '';
-        input.disabled = carry || (!settings.side && ['upper', 'lower', 'pickupBatch'].includes(key)) ||
+        input.disabled = carry || (isP2Bench(settings) && ['team', 'upper', 'lower', 'pickupBatch', 'kick'].includes(key)) ||
+          (!settings.side && ['upper', 'lower', 'pickupBatch'].includes(key)) ||
           (key === 'pickupBatch' && !isSmallEgg(settings.upper));
         input.addEventListener('change', () => {
           const owner = key === 'slotId' ? slotOwners.get(input.value) : null;
@@ -1166,6 +1602,33 @@
 
     const transfer = $('personal-transfer');
     const fileInput = $('personal-import-file');
+    const textButton = $('personal-roster-text');
+    const rosterJson = $('personal-roster-json');
+    const publishedButton = $('personal-load-published');
+    function setRosterText(show) {
+      rosterJson.value = show ? store.serialize(members) : '';
+      rosterJson.hidden = !show;
+      textButton.setAttribute('aria-expanded', String(show));
+      if (show) rosterJson.select();
+    }
+    textButton.addEventListener('click', () => setRosterText(rosterJson.hidden));
+    transfer.addEventListener('toggle', () => { if (!transfer.open) setRosterText(false); });
+    function replaceRoster(next, message) {
+      const previous = member.value;
+      members.clear();
+      for (const [id, unit] of next) members.set(id, unit);
+      usesP2Draft = false;
+      removed = null;
+      transfer.open = false;
+      settingsPane.open = false;
+      refresh(previous, message);
+    }
+    publishedButton.hidden = !store.publishedRoster(slots);
+    publishedButton.addEventListener('click', () => {
+      const next = store.publishedRoster(slots);
+      if (!next || !window.confirm(`载入团队发布的 ${next.size} 人名单？这会替换当前浏览器的分工；需要保留时可先导出。`)) return;
+      replaceRoster(next, `已载入团队发布的 ${next.size} 人名单。`);
+    });
     $('personal-export').addEventListener('click', () => {
       const url = URL.createObjectURL(new Blob([store.serialize(members)], {type: 'application/json'}));
       const link = document.createElement('a');
@@ -1185,14 +1648,7 @@
         if (file.size > 262144) throw new Error('名单文件太大。');
         const next = store.parseFile(await file.text(), slots);
         if (!window.confirm(`用这份 ${next.size} 人名单替换当前浏览器的名单和分工？`)) return;
-        const previous = member.value;
-        members.clear();
-        for (const [id, unit] of next) members.set(id, unit);
-        usesP2Draft = false;
-        removed = null;
-        transfer.open = false;
-        settingsPane.open = false;
-        refresh(previous, `已导入 ${next.size} 名角色及其分工。`);
+        replaceRoster(next, `已导入 ${next.size} 名角色及其分工。`);
       } catch (error) {
         feedback(error.message || '名单导入失败。');
       }
@@ -1205,13 +1661,13 @@
       button.addEventListener('click', () => { activePhase = label; renderCards(); });
       $('personal-phases').append(button);
     }
-    function selectMember() {
+    function selectMember(options) {
       settingsPane.open = false;
-      persist(); renderFields(); renderCards(); redraw();
+      persist(); renderFields(); renderCards(options); redraw();
     }
-    member.addEventListener('change', selectMember);
+    member.addEventListener('change', () => selectMember());
     const lineup = mountLineup($('p2-lineup-dialog'), {
-      getMembers: () => [...members.values()],
+      getMembers: activeP2Roster,
       update: updateP2,
       updateTeamBatch,
       identity: p2Identity,
@@ -1225,7 +1681,7 @@
       focus: () => chosen()?.id ?? null,
       selection: () => {
         const participant = chosen();
-        return participant ? { ...participant } : null;
+        return participant && !isP2Bench(participant) ? { ...participant } : null;
       },
       p1Formation: () => ({ slots: slotOwners, support }),
       p1Drill: () => p1Drill(library.carryLayout, chosen()),
@@ -1441,5 +1897,5 @@
     };
   }
 
-  window.M8PersonalTasks = { mount, p1Group, p1Tasks, p1Support, p1Drill, p2Drill, swapCarrySlots, enableRosterDrag, groupP2Roster, assignP2Side };
+  window.M8PersonalTasks = { mount, p1Group, p1Tasks, p1Support, p1Drill, p2Drill, swapCarrySlots, enableRosterDrag, groupP2Roster, p2RoleRows, p2BatchRows, p2BatchDisplayRows, p2EggDropPlan, assignP2Side, moveP2Member, editP2EggOrder, editP2LargeEgg, findP2EggOwners };
 })();

@@ -1,13 +1,15 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
-const { values: args } = parseArgs({ options: { out: { type: 'string' }, 'p1-roster': { type: 'string' } } });
+const { values: args } = parseArgs({ options: { out: { type: 'string' }, roster: { type: 'string' }, 'p1-roster': { type: 'string' } } });
+assert(!(args.roster && args['p1-roster']), 'Choose either --roster or --p1-roster.');
 const out = args.out ? path.resolve(args.out) : path.join(root, 'dist-public');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const write = (file, data) => {
@@ -29,6 +31,10 @@ assert(embedded, 'Training library missing');
 const library = JSON.parse(embedded[1]);
 assert.deepEqual(library.clips.map(clip => clip.scene), ['p1carry', 'lanes', 'fangs', 'kicks', 'relay', 'support', 'platform']);
 const publishedP1 = args['p1-roster'] ? readPublishedP1(args['p1-roster']) : null;
+const published = args.roster ? readPublishedRoster(args.roster) : null;
+const rosterScript = published ? `window.M8_PUBLISHED_ROSTER = ${jsonScript(published.roster)};\n` +
+  `window.M8_PUBLISHED_ROSTER_SPECS = ${jsonScript(published.specs)};\n` : '';
+const revision = rosterScript ? createHash('sha256').update(training).update(rosterScript).digest('hex').slice(0, 12) : 'p1-1';
 const publicCode = 'LbHw4cjQX9AK7DZ1';
 const sample = `m8-review/dist/data/${publicCode}.json`;
 const sourceSample = JSON.parse(read(sample));
@@ -66,11 +72,13 @@ for (const clip of library.clips) clip.file = null;
 let lesson = replaceOnce(training, embedded[0], `window.M8_LIBRARY = ${jsonScript(library)};`);
 const draftScript = /<script src="p2-roster-draft\.js\?v=\d+"><\/script>\r?\n/.exec(lesson);
 assert(draftScript, 'Local P2 roster script missing');
-lesson = replaceOnce(lesson, draftScript[0], publishedP1 ? '<script src="public-p1-roster.js?v=1"></script>\n' : '');
+lesson = replaceOnce(lesson, draftScript[0], published ? `<script src="public-roster.js?v=${revision}"></script>\n` :
+  publishedP1 ? '<script src="public-p1-roster.js?v=1"></script>\n' : '');
+if (published) write('public-roster.js', rosterScript);
 if (publishedP1) write('public-p1-roster.js', `window.M8_PUBLISHED_P1_ROSTER = ${jsonScript(publishedP1)};\n`);
 write('training.html', lesson);
 
-let wrapper = replaceOnce(read('workspace.html'), 'data-page="./index.html"', 'data-page="./training.html?v=p1-1"');
+let wrapper = replaceOnce(read('workspace.html'), 'data-page="./index.html"', `data-page="./training.html?v=${revision}"`);
 wrapper = replaceOnce(wrapper, 'workspace.js?v=2', 'workspace.js?v=public-2')
   .replace('href="?view=review" aria-current="page"', 'href="?view=review"')
   .replace('href="?view=training"', 'href="?view=training" aria-current="page"');
@@ -93,4 +101,21 @@ function readPublishedP1(filename) {
       id: slotId || `published-p1-${index + 1}`, name, slotId, role, classKey, p1Soak
     }));
   return { format: 'beat-it-m8-roster', version: 1, members };
+}
+
+function readPublishedRoster(filename) {
+  const window = {};
+  const scope = vm.createContext({ window });
+  vm.runInContext(read('p2-roster-draft.js'), scope);
+  vm.runInContext(read('personal-roster.js'), scope);
+  const store = window.M8PersonalRoster;
+  const slots = new Map(library.carryLayout.positions.map(position => [position.id, position]));
+  const members = store.parseFile(fs.readFileSync(filename, 'utf8'), slots);
+  assert(members.size, 'Published roster must not be empty.');
+  // Ship only current display names and their specializations, not the old draft assignments.
+  const specs = Object.fromEntries([...members.values()].flatMap(member => {
+    const spec = store.p2SpecFor(member, slots);
+    return spec ? [[member.name, spec]] : [];
+  }));
+  return { roster: JSON.parse(store.serialize(members)), specs };
 }
