@@ -1,0 +1,12 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: Forever Boss Bars
+## Title-zhCN: 无限首领技能条
+## Notes-zhCN: 深穴五首领的独立竖轴与实际读条提醒。
+## Version: 0.4.4
+## SavedVariables: ForeverBossBarsDB
+## OptionalDeps: DBM-Core
+Engine.lua
+BarrowDeeps.lua
+View.lua
+Core.lua
